@@ -109,7 +109,7 @@ It uses generalized linear models and expectation-maximization to probabilistica
 }
 \examples{
 data(stoeckius_pbmc)
-res <- demultiplexTags(stoeckius_pbmc, plot.umap = "none")
+res <- demultiplexTags(stoeckius_pbmc[1:384, ], plot.umap = "none")
 table(res$final_assign)
 
 }

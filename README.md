@@ -17,8 +17,8 @@ See the [release notes](NEWS.md) for performance improvements and bug fixes.
 **deMULTIplex2** is broadly applicable to datasets generated from technologies that label cells or nuclei with a sample-specific tag (e.g., DNA oligonucleotides) for pooled processing, including but not limited to:
 
 * [MULTI-seq](https://www.nature.com/articles/s41592-019-0433-8) (2019)
-* [Cell Hashing](https://genomebiology.biomedcentral.com/articles/10.1186/s13059-018-1603-1) (2018)
-* [CellPlex](https://kb.10xgenomics.com/hc/en-us/articles/360056934011-What-resources-are-available-for-the-3-CellPlex-Kit-for-Cell-Multiplexing) (2021)
+* [Cell Hashing](https://link.springer.com/article/10.1186/s13059-018-1603-1) (2018)
+* [CellPlex](https://cdn.10xgenomics.com/image/upload/v1722285843/support-documents/CG000388_ChromiumNextGEMSingleCell3_v3.1_CellMultiplexing_RevD.pdf) (10x Genomics)
 
 ## Installation
 
