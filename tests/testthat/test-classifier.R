@@ -96,3 +96,44 @@ test_that("likelihood underflow is distinguished from a failed M-step", {
     expect_true(all(result$df$post1 == 0))
     expect_true(is.na(result$fit0[["theta"]]))
 })
+
+test_that("sparse input and Pearson output preserve calls and random draws", {
+    data(stoeckius_pbmc, package = "deMULTIplex2")
+    border <- c(7, 1, 5, 11, 0, 0, 0, 0)
+    x <- rbind(stoeckius_pbmc[seq_len(384), ], border = border, empty = rep(0, 8))
+    run <- function(counts, residual) {
+        capture.output(result <- suppressMessages(demultiplexTags(
+            counts, plot.umap = "none", residual.type = residual,
+            init.cos.cut = rep(0.5, 8), seed = 10, max.cell.fit = 100, max.iter = 3
+        )))
+        list(result = result, next.draw = stats::runif(1))
+    }
+    dense <- run(x, "rqr")
+    sparse <- run(Matrix::Matrix(x, sparse = TRUE), "pearson")
+    expect_identical(dense$next.draw, sparse$next.draw)
+    expect_identical(dense$result$df_list, sparse$result$df_list)
+    expect_identical(dense$result$final_assign, sparse$result$final_assign)
+    expect_identical(names(dense$result$final_assign), rownames(x)[-nrow(x)])
+    expect_identical(tail(dense$result$df_list[[1]]$cos.umi, 1),
+                     border[1] / norm(border, type = "2"))
+    expect_identical(unname(sparse$result$res_mtx[, 1]),
+                     sparse$result$df_list[[1]]$pearson_residual)
+})
+
+test_that("assignments use strict probability comparisons without random tie breaks", {
+    data(stoeckius_pbmc, package = "deMULTIplex2")
+    x <- stoeckius_pbmc[seq_len(384), ]
+    run <- function(cut) {
+        capture.output(result <- suppressMessages(demultiplexTags(
+            x, plot.umap = "none", max.iter = 1, prob.cut = cut
+        )))
+        list(result = result, next.draw = stats::runif(1))
+    }
+    initial <- run(0.5)
+    p <- initial$result$prob_mtx
+    cut <- p[which.min(abs(p - 0.5))]
+    tied <- run(cut)
+    expect_identical(tied$next.draw, initial$next.draw)
+    expect_identical(tied$result$assign_table$barcode_count, unname(rowSums(p > cut)))
+    expect_false(identical(rowSums(p > cut), rowSums(p >= cut)))
+})

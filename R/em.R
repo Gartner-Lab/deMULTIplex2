@@ -4,9 +4,16 @@ sum_finite <- function(x) {
     sum(x[is.finite(x)])
 }
 
+# The total-count filter is identical for every tag and every EM iteration.
+fit_rows <- function(totals, lower, upper) {
+    limits <- stats::quantile(totals, c(lower, upper), names = FALSE)
+    which(totals >= limits[1] & totals <= limits[2])
+}
+
 fit.em <- function(df, init.cos.cut = .9, converge.threshold = 1e-3, max.iter = 1e2,
                    min.cell.fit = 10, max.cell.fit = 1e4, min.quantile.fit = .05,
-                   max.quantile.fit = .95, plot = FALSE, tag = NULL) {
+                   max.quantile.fit = .95, plot = FALSE, tag = NULL,
+                   fit.rows = fit_rows(df$tt.umi, min.quantile.fit, max.quantile.fit)) {
     mem.init <- as.numeric(df$cos.umi > init.cos.cut)
     previous <- 0
     m.res <- e.res <- NULL
@@ -14,7 +21,7 @@ fit.em <- function(df, init.cos.cut = .9, converge.threshold = 1e-3, max.iter = 
     for (iteration in seq_len(max.iter)) {
         next.m <- m.step(df, posterior.prob = e.res$posterior.prob, mem.init = mem.init,
                          min.cell.fit = min.cell.fit, max.cell.fit = max.cell.fit,
-                         min.quantile.fit = min.quantile.fit, max.quantile.fit = max.quantile.fit)
+                         fit.rows = fit.rows)
         context <- paste0(if (!is.null(tag)) paste0("Tag ", tag, ", "), "iteration ", iteration)
         if (next.m$fail.fit.I) {
             warning(context, " failed (", next.m$reason, "). ",
@@ -60,18 +67,8 @@ fit.em <- function(df, init.cos.cut = .9, converge.threshold = 1e-3, max.iter = 
     } else {
         fit0 <- m.res$fit0
         fit1 <- m.res$fit1
-        df$pred0 <- stats::predict(fit0, df, type = "response", se.fit=FALSE)
-        df$prob0 <- stats::dnbinom(df$bc.umi, mu=df$pred0, size=fit0$theta)
-        df$pred1 <- stats::predict(fit1, df, type = "response", se.fit=FALSE)
-        df$prob1 <- stats::dnbinom(df$tt.umi - df$bc.umi, mu=df$pred1, size=fit1$theta)
-
-        neg_c <- df$bc.umi < df$pred0
-        df$prob0[neg_c] <- 1 # Match the adjusted score used by e.step().
-        pos_c <- (df$tt.umi - df$bc.umi) < df$pred1
-        df$prob1[pos_c] = stats::dnbinom(ceiling(df$pred1[pos_c]), mu=df$pred1[pos_c], size=fit1$theta)
-
-        df$post0 <- e.res$posterior.prob[,1]
-        df$post1 <- e.res$posterior.prob[,2]
+        # These are the exact predictions and adjusted likelihoods used for scoring.
+        df <- e.res$df
     }
 
     # Both residual draws precede fitting the next tag, even in Pearson mode.
@@ -126,7 +123,6 @@ e.step <- function(df, fit0, fit1, pi.vector, plot = FALSE) {
     comp.sum.ln.sum <- sum(comp.sum.ln)
 
 
-    # Plotting
     df$pred0 <- pred0
     df$prob0 <- prob0
     df$pred1 <- pred1
@@ -139,48 +135,46 @@ e.step <- function(df, fit0, fit1, pi.vector, plot = FALSE) {
         g1 <- NULL
     }
 
-    list("loglik" = comp.sum.ln.sum,
+    list("df" = df,
+         "loglik" = comp.sum.ln.sum,
          "posterior.prob" = cbind(post0, post1),
          "plot" = g1)
 }
 
 
 #' @importFrom MASS glm.nb
-m.step <- function(df, posterior.prob, mem.init = NULL, min.cell.fit = 10, max.cell.fit = 1e4, min.quantile.fit = .05, max.quantile.fit = .95) {
+m.step <- function(df, posterior.prob, mem.init = NULL, min.cell.fit = 10,
+                   max.cell.fit = 1e4, min.quantile.fit = .05, max.quantile.fit = .95,
+                   fit.rows = fit_rows(df$tt.umi, min.quantile.fit, max.quantile.fit)) {
     if(!is.null(mem.init)) {
-        df$mem.iter = mem.init
-        pi0 <- sum_finite(df$mem.iter == 0) / length(df$mem.iter)
-        pi1 <- sum_finite(df$mem.iter == 1) / length(df$mem.iter)
+        membership = mem.init
+        pi0 <- sum_finite(membership == 0) / length(membership)
+        pi1 <- sum_finite(membership == 1) / length(membership)
     } else {
         post0 <- posterior.prob[,1]
         post1 <- posterior.prob[,2]
-        df$mem.iter = as.numeric(post1 > 0.5)
-        pi0 <- sum_finite(post0) / length(df$mem.iter)
-        pi1 <- sum_finite(post1) / length(df$mem.iter)
+        membership = as.numeric(post1 > 0.5)
+        pi0 <- sum_finite(post0) / length(membership)
+        pi1 <- sum_finite(post1) / length(membership)
     }
 
     fit0 <- fit1 <- NULL
     reason <- NULL
-    if (anyNA(df$mem.iter)) {
+    if (anyNA(membership)) {
         reason <- "missing membership values"
-    } else if (sum(df$mem.iter == 1) < min.cell.fit) {
+    } else if (sum(membership == 1) < min.cell.fit) {
         reason <- paste("fewer than", min.cell.fit, "positive cells")
-    } else if (sum(df$mem.iter == 0) < min.cell.fit) {
+    } else if (sum(membership == 0) < min.cell.fit) {
         reason <- paste("fewer than", min.cell.fit, "negative cells")
     } else {
-        min.tt.umi = stats::quantile(df$tt.umi, min.quantile.fit)
-        max.tt.umi = stats::quantile(df$tt.umi, max.quantile.fit)
-        df <- df[df$tt.umi >= min.tt.umi & df$tt.umi <= max.tt.umi, ,drop=F]
-        if(sum(df$mem.iter==0) > max.cell.fit) {
-            df_fit0 = df[sample(which(df$mem.iter ==0), max.cell.fit), ]
-        } else {
-            df_fit0 = df[df$mem.iter == 0, ]
-        }
-        if(sum(df$mem.iter==1) > max.cell.fit) {
-            df_fit1 = df[sample(which(df$mem.iter ==1), max.cell.fit), ]
-        } else {
-            df_fit1 = df[df$mem.iter ==1, ]
-        }
+        # Draw negatives first, preserving the original order within each group.
+        groups <- membership[fit.rows]
+        negative <- fit.rows[groups == 0]
+        positive <- fit.rows[groups == 1]
+        if (length(negative) > max.cell.fit) negative <- sample(negative, max.cell.fit)
+        if (length(positive) > max.cell.fit) positive <- sample(positive, max.cell.fit)
+        df_fit0 <- df[negative, , drop = FALSE]
+        df_fit1 <- df[positive, , drop = FALSE]
         tryCatch({
             fit0 = glm.nb("bc.umi~log(tt.umi)", df_fit0, link = log)
             fit1 = glm.nb("(tt.umi - bc.umi)~log(tt.umi)", df_fit1, link = log)
