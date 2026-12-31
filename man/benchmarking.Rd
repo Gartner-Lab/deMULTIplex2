@@ -124,8 +124,8 @@ groups before quantile filtering. If a later iteration fails, the last
 successful fit is used. If the initial fit fails, the tag receives zero
 posterior probability and missing coefficients.}
 
-\item{max.cell.fit}{Robust estimation of GLM generally does not require using all cells. For large datasets,
-deMULTIplex2 downsample the positive cells and negative cells to the amount specified by this parameter to speed up processing.}
+\item{max.cell.fit}{Maximum cells sampled separately from each positive
+and negative group per fit. All retained cells are scored.}
 
 \item{max.iter}{Maximum number of EM iterations. For most datasets the default value should suffice.}
 
