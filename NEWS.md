@@ -37,3 +37,13 @@
 * Use `plotTagClusters()` to color the existing embedding by supplied clusters.
   Set `label.by = "barcode"` to label each cluster by its most frequent
   singlet barcode. Ties and clusters without singlets get explicit labels.
+
+## Per-barcode initialization and refitting
+
+* Supply named `init.cos.cut` values to override selected tags. Unspecified
+  tags keep the 0.5 default. Unnamed vectors still follow column order.
+  Named vectors are now matched by exact tag name, including named scalars.
+* `refitTag(result, "HTO_B", init.cos.cut = 0.35)` refits only HTO_B. It
+  updates the calls, diagnostics and residual embedding while preserving
+  every other fit. A complete result created with this version is required.
+  See the troubleshooting FAQ for a worked example.

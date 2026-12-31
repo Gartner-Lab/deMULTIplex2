@@ -26,3 +26,37 @@ test_that("the optional matrix is exactly the UMAP input, in retained-cell order
     expect_error(demultiplexTags(x, plot.umap = "none", return.umap.input = TRUE),
                  "plot.umap")
 })
+
+test_that("refitting keeps exported inputs and UMAP coordinates consistent", {
+    data(stoeckius_pbmc, package = "deMULTIplex2")
+    dir <- tempfile()
+    dir.create(dir)
+    x <- stoeckius_pbmc[seq_len(384), ]
+    for (mode in c("residual", "umi")) {
+        capture.output(original <- suppressMessages(demultiplexTags(
+            x, plot.path = dir, plot.name = mode, plot.umap = mode,
+            max.iter = 2, max.cell.fit = 100, return.umap.input = TRUE
+        )))
+        path <- file.path(dir, "saved-result.rds")
+        saveRDS(original, path)
+        capture.output(trial <- suppressMessages(refitTag(
+            readRDS(path), "HTO_B", 0.35, plot.path = dir, plot.name = paste0(mode, "-new")
+        )))
+        expect_false(identical(original$res_mtx, trial$res_mtx))
+        expect_identical(rownames(trial$umap), rownames(x))
+        if (mode == "residual") {
+            expect_identical(trial$umap_input, trial$res_mtx)
+            expect_false(identical(trial$umap, original$umap))
+        } else {
+            expect_identical(trial$umap_input, original$umap_input)
+            expect_identical(trial$umap, original$umap)
+        }
+        expect_identical(readRDS(path), original)
+    }
+    expect_length(list.files(dir, pattern = "[.]pdf$"), 4)
+    expect_error(refitTag(unclass(list()), "HTO_B", 0.3), "demultiplexTags")
+    expect_error(refitTag(original, "HTO_B", c(HTO_C = 0.3)), "match")
+    expect_error(suppressWarnings(suppressMessages(refitTag(original, "HTO_B", 1))),
+                 "No successful fit")
+    expect_error(refitTag(original, "HTO_B", 0.3, plot.diagnostics = TRUE), "plot.path")
+})

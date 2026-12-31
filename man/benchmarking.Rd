@@ -111,8 +111,11 @@ plots. Other methods retain these arguments for compatibility.}
 
 \item{seed}{Random seed for reproducibility.}
 
-\item{init.cos.cut}{Cosine cutoff to initialize the EM algorithm. If input is a single value, same cosine cutoff will be applied to all tags (recommended).
-If input is a vector, must be the same length as the number of tags. EM will be initialized with the specified cosine cutoff for each tag.}
+\item{init.cos.cut}{Initial positives have cosine similarity strictly above
+this value. Use a single unnamed value for every tag (default 0.5), an
+unnamed vector in column order, or named overrides such as
+\code{c(HTO_B = 0.35, HTO_E = 0.6)}. Unspecified tags use 0.5. Names must match
+tag columns exactly. Use \code{\link[=refitTag]{refitTag()}} to change one existing fit.}
 
 \item{converge.threshold}{Stop if the absolute change in log likelihood is below this value.
 In practice, parameter estimation will stabilize in a few iterations even with down-sampled cells, so Q difference not reaching this threshold is generally fine.}

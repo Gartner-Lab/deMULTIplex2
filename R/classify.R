@@ -10,8 +10,11 @@
 #' counts. Rows are cells and columns are uniquely named tags. Supply unique
 #' cell barcodes as row names and filter out empty droplets before fitting.
 #' Rows with zero total tag counts are excluded from every output.
-#' @param init.cos.cut Cosine cutoff to initialize the EM algorithm. If input is a single value, same cosine cutoff will be applied to all tags (recommended).
-#' If input is a vector, must be the same length as the number of tags. EM will be initialized with the specified cosine cutoff for each tag.
+#' @param init.cos.cut Initial positives have cosine similarity strictly above
+#' this value. Use a single unnamed value for every tag (default 0.5), an
+#' unnamed vector in column order, or named overrides such as
+#' `c(HTO_B = 0.35, HTO_E = 0.6)`. Unspecified tags use 0.5. Names must match
+#' tag columns exactly. Use [refitTag()] to change one existing fit.
 #' @param max.iter Maximum number of EM iterations. For most datasets the default value should suffice.
 #' @param converge.threshold Stop if the absolute change in log likelihood is below this value.
 #' In practice, parameter estimation will stabilize in a few iterations even with down-sampled cells, so Q difference not reaching this threshold is generally fine.
@@ -40,7 +43,7 @@
 #' @param umap.input.path Optionally save that matrix as an RDS file using
 #' a new file path. Both options require UMAP. With `plot.umap = "none"`,
 #' use the existing `res_mtx` to cluster residuals without an embedding.
-#' @seealso [plotTagClusters()]
+#' @seealso [plotTagClusters()], [refitTag()]
 #' @return A list containing the assignment results.
 #' `final_assign` is the final assignment in a single character vector.
 #' `assign_table` stores the detailed assignment result, including the assigned tag for singlets, the total positive tag count of each cell,
@@ -52,6 +55,8 @@
 #' `df_list` contains per-tag statistics from the last successful iteration.
 #' The adjusted likelihoods `prob0` and `prob1` are the scores used in the
 #' E-step. The posterior probabilities are `post0` and `post1`.
+#' The `fit_settings` attribute stores the resolved cutoffs and fitting
+#' options. Save the complete result with `saveRDS()` for later refitting.
 #' @references Zhu Q, Conrad DN, Gartner ZJ (2024). deMULTIplex2: robust sample
 #' demultiplexing for scRNA-seq. Genome Biology 25, 37. \doi{10.1186/s13059-024-03177-y}
 #'
@@ -105,10 +110,7 @@ demultiplexTags <- function(tag_mtx,
     validated <- validate_tag_counts(tag_mtx)
     tag_mtx <- validated$counts
     totals <- validated$totals
-    if (!length(init.cos.cut) %in% c(1L, ncol(tag_mtx))) {
-        stop("init.cos.cut must have length one or one value per tag.")
-    }
-    check_cutoff(init.cos.cut, "init.cos.cut", length(init.cos.cut))
+    init.cos.cut <- resolve_cos_cutoffs(init.cos.cut, colnames(tag_mtx))
     check_cutoff(prob.cut, "prob.cut")
     check_cutoff(min.quantile.fit, "min.quantile.fit")
     check_cutoff(max.quantile.fit, "max.quantile.fit")
@@ -139,10 +141,16 @@ demultiplexTags <- function(tag_mtx,
     # strict cutoff comparison for rows such as c(7, 1, 5, 11).
     vec_norm2 <- apply(tag_mtx, 1, function(x) norm(x, type = "2"))
     fit.rows <- fit_rows(totals, min.quantile.fit, max.quantile.fit)
-    if (length(init.cos.cut) == 1L) init.cos.cut <- rep(init.cos.cut, length(barcodes))
-    res_mtx <- prob_mtx <- matrix(NA_real_, nrow(tag_mtx), ncol(tag_mtx),
-                                  dimnames = list(rownames(tag_mtx), barcodes))
-    coef_list <- df_list <- stats::setNames(vector("list", length(barcodes)), barcodes)
+    settings <- list(init.cos.cut = init.cos.cut, prob.cut = prob.cut,
+                     min.quantile.fit = min.quantile.fit, max.quantile.fit = max.quantile.fit,
+                     min.cell.fit = min.cell.fit, max.cell.fit = max.cell.fit,
+                     max.iter = max.iter, converge.threshold = converge.threshold,
+                     residual.type = residual.type, seed = seed, plot.umap = plot.umap,
+                     umap.nn = umap.nn, point.size = point.size, label.size = label.size,
+                     min.tag.show = min.tag.show)
+    # Store the start of each random stream without drawing any extra numbers.
+    # A single-tag refit can then replay its own subsampling and residual draws.
+    rng <- coef_list <- df_list <- stats::setNames(vector("list", length(barcodes)), barcodes)
     for (j in seq_along(barcodes)) {
         bc <- barcodes[j]
         counts <- as.numeric(tag_mtx[, j])
@@ -150,15 +158,42 @@ demultiplexTags <- function(tag_mtx,
                          row.names = rownames(tag_mtx))
         df$tt.umi <- totals
         cat("Running EM for ", bc, sep = "", fill = TRUE)
-        res <- fit.em(df, init.cos.cut = init.cos.cut[j], converge.threshold = converge.threshold,
-                      max.iter = max.iter, min.cell.fit = min.cell.fit, max.cell.fit = max.cell.fit,
-                      fit.rows = fit.rows, tag = bc)
+        rng[[j]] <- get(".Random.seed", envir = .GlobalEnv)
+        res <- fit_one_tag(df, bc, settings, fit.rows)
         df_list[[j]] <- res$df
-        res_mtx[, j] <- if (residual.type == "pearson") res$df$pearson_residual else res$df$rqr
-        prob_mtx[, j] <- res$df$post1
         coef_list[[j]] <- res$fit0
     }
 
+    prob_mtx <- matrix(NA_real_, nrow(tag_mtx), ncol(tag_mtx),
+                       dimnames = list(rownames(tag_mtx), barcodes))
+    for (j in seq_along(barcodes)) prob_mtx[, j] <- df_list[[j]]$post1
+    result <- assemble_calls(prob_mtx, coef_list, df_list, settings)
+    if (plot.umap != "none") {
+        umap_input <- if (plot.umap == "umi") as.matrix(tag_mtx) else result$res_mtx
+        attr(result, "umap_rng") <- get(".Random.seed", envir = .GlobalEnv)
+        result$umap <- embed_tags(umap_input, umap.nn)
+        write_assignment_plots(result, plot.path, plot.name, plot.diagnostics)
+        if (return.umap.input) result$umap_input <- umap_input
+        if (!is.null(umap.input.path)) saveRDS(umap_input, umap.input.path)
+    }
+    attr(result, "tag_rng") <- rng
+    result
+}
+
+fit_one_tag <- function(df, tag, settings, fit.rows) {
+    fit.em(df, init.cos.cut = settings$init.cos.cut[[tag]],
+           converge.threshold = settings$converge.threshold, max.iter = settings$max.iter,
+           min.cell.fit = settings$min.cell.fit, max.cell.fit = settings$max.cell.fit,
+           fit.rows = fit.rows, tag = tag)
+}
+
+assemble_calls <- function(prob_mtx, coef_list, df_list, settings) {
+    barcodes <- colnames(prob_mtx)
+    residual.type <- settings$residual.type
+    res_mtx <- matrix(NA_real_, nrow(prob_mtx), ncol(prob_mtx), dimnames = dimnames(prob_mtx))
+    for (j in seq_along(barcodes)) {
+        res_mtx[, j] <- if (residual.type == "pearson") df_list[[j]]$pearson_residual else df_list[[j]]$rqr
+    }
     # Keep raw residuals in df_list. Cap infinite RQR values only in res_mtx.
     if (residual.type == "rqr") {
         res_mtx[is.na(res_mtx)] <- 0
@@ -167,10 +202,10 @@ demultiplexTags <- function(tag_mtx,
         res_mtx[res_mtx == -Inf] <- limits[1] - 1
     }
 
-    call_mtx <- prob_mtx > prob.cut
+    call_mtx <- prob_mtx > settings$prob.cut
     barcode_count <- rowSums(call_mtx)
     singlet <- barcode_count == 1
-    barcode_assign <- rep(NA, nrow(tag_mtx))
+    barcode_assign <- rep(NA, nrow(prob_mtx))
     if (any(singlet)) {
         # Do not consume random numbers on tied rows before UMAP.
         selected <- max.col(call_mtx[singlet, , drop = FALSE], ties.method = "first")
@@ -180,48 +215,62 @@ demultiplexTags <- function(tag_mtx,
     assign_table = data.frame(barcode_assign = barcode_assign,
                               barcode_count = barcode_count,
                               droplet_type = ifelse(barcode_count == 1, 'singlet', ifelse(barcode_count == 0, 'negative', 'multiplet')),
-                              row.names = rownames(tag_mtx), stringsAsFactors = FALSE)
+                              row.names = rownames(prob_mtx), stringsAsFactors = FALSE)
     assign_table$final_assign <- assign_table$barcode_assign
     assign_table$final_assign[is.na(assign_table$final_assign)] <- assign_table$droplet_type[is.na(assign_table$final_assign)]
 
     final_assign <- stats::setNames(assign_table[, "final_assign"], rownames(assign_table))
 
+    result <- list(final_assign = final_assign, assign_table = assign_table,
+                   umap = as.matrix(NA), res_mtx = res_mtx, prob_mtx = prob_mtx,
+                   coefs = coef_list, df_list = df_list)
+    attr(result, "fit_settings") <- settings
+    result
+}
 
-    umap_res <- NA
-    glist <- list()
-    if (plot.umap != "none") {
-        umap_input <- if (plot.umap == "umi") as.matrix(tag_mtx) else res_mtx
-        if (any(!is.finite(umap_input))) {
-            stop("UMAP requires finite inputs. Check failed tag fits ",
-                 "or use plot.umap = 'umi' or 'none'.")
-        }
-        umap_res <- compute_umap(umap_input, use_dim = ncol(umap_input),
-                                 n_component = 2, n_neighbors = umap.nn)
-        # Building the grobs can start a graphics device. Open the target first
-        # so a non-interactive run does not also create an empty Rplots.pdf.
-        time <- (Sys.time() %>% make.names() %>% strsplit(split = "X") %>% unlist())[2]
-        grDevices::pdf(file.path(plot.path, paste0(plot.name, "_", time, "_assignment.pdf")), width = 15, height = 8)
-        on.exit(grDevices::dev.off(), add = TRUE)
-        message("Plotting final umap...")
-        umap_df <- cbind(umap_res, assign_table)
-        umap_df$barcode_count = as.character(umap_df$barcode_count)
-        umap_df$barcode_count[barcode_count >= 3] = ">=3"
-        umap_df$barcode_count <- factor(umap_df$barcode_count, c("0", "1", "2" ,">=3"))
-
-        glist[["summary"]] <- plotSummary(umap_df, point.size = point.size, label.size = label.size, min.tag.show = min.tag.show)
+embed_tags <- function(umap_input, umap.nn) {
+    if (any(!is.finite(umap_input))) {
+        stop("UMAP requires finite inputs. Check failed tag fits ",
+             "or use plot.umap = 'umi' or 'none'.")
     }
+    as.matrix(compute_umap(umap_input, use_dim = ncol(umap_input),
+                           n_component = 2, n_neighbors = umap.nn))
+}
 
-    # Diagnostic Plots
+write_assignment_plots <- function(result, plot.path, plot.name, plot.diagnostics) {
+    settings <- attr(result, "fit_settings")
+    point.size <- settings$point.size
+    label.size <- settings$label.size
+    min.tag.show <- settings$min.tag.show
+    assign_table <- result$assign_table
+    barcode_count <- assign_table$barcode_count
+    glist <- list()
+    # Building the grobs can start a graphics device. Open the target first
+    # so a non-interactive run does not also create an empty Rplots.pdf.
+    time <- (Sys.time() %>% make.names() %>% strsplit(split = "X") %>% unlist())[2]
+    grDevices::pdf(file.path(plot.path, paste0(plot.name, "_", time, "_assignment.pdf")), width = 15, height = 8)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    message("Plotting final umap...")
+    umap_df <- cbind(result$umap, assign_table)
+    umap_df$barcode_count = as.character(umap_df$barcode_count)
+    umap_df$barcode_count[barcode_count >= 3] = ">=3"
+    umap_df$barcode_count <- factor(umap_df$barcode_count, c("0", "1", "2" ,">=3"))
+
+    glist[["summary"]] <- plotSummary(umap_df, point.size = point.size, label.size = label.size, min.tag.show = min.tag.show)
+
     if (plot.diagnostics) {
-        for (bc in barcodes) {
+        df_list <- result$df_list
+        prob_mtx <- result$prob_mtx
+        res_mtx <- result$res_mtx
+        for (bc in colnames(prob_mtx)) {
             df <- data.frame(
                 bc.umi = df_list[[bc]]$bc.umi,
                 res = res_mtx[,bc],
                 cos.umi = df_list[[bc]]$cos.umi,
                 prob.pos = prob_mtx[,bc])
-            df$tt.umi <- totals
+            df$tt.umi <- df_list[[bc]]$tt.umi
             df <- cbind(df, umap_df)
-            df$barcode_count[!call_mtx[, bc]] <- NA
+            df$barcode_count[prob_mtx[, bc] <= settings$prob.cut] <- NA
             panel <- plot_all_diagnostics(df, bc, point.size)
             glist <- c(glist, stats::setNames(list(panel), bc))
         }
@@ -232,13 +281,7 @@ demultiplexTags <- function(tag_mtx,
         message("Plotting ", names(glist)[i])
         grid.draw(glist[[i]])
     }
-
-    result <- list(final_assign = final_assign, assign_table = assign_table,
-                   umap = as.matrix(umap_res), res_mtx = res_mtx,
-                   prob_mtx = prob_mtx, coefs = coef_list, df_list = df_list)
-    if (return.umap.input) result$umap_input <- umap_input
-    if (!is.null(umap.input.path)) saveRDS(umap_input, umap.input.path)
-    result
+    invisible(NULL)
 }
 
 validate_tag_counts <- function(tag_mtx) {
