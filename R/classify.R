@@ -6,25 +6,30 @@
 #' deMULTIplex2 is built on a statistical model of tag read counts derived from the physical mechanism of tag cross-contamination.
 #' It uses generalized linear models and expectation-maximization to probabilistically infer the sample identity of each cell.
 #'
-#' @param tag_mtx (required) The tag UMI count matrix with each row representing a cell and each column representing a tag. Pre-filtering to remove empty droplets are recommended.
+#' @param tag_mtx A dense or sparse matrix or numeric data frame of raw tag UMI
+#' counts. Rows are cells and columns are uniquely named tags. Supply unique
+#' cell barcodes as row names and filter out empty droplets before fitting.
+#' Rows with zero total tag counts are excluded from every output.
 #' @param init.cos.cut Cosine cutoff to initialize the EM algorithm. If input is a single value, same cosine cutoff will be applied to all tags (recommended).
 #' If input is a vector, must be the same length as the number of tags. EM will be initialized with the specified cosine cutoff for each tag.
 #' @param max.iter Maximum number of EM iterations. For most datasets the default value should suffice.
-#' @param converge.threshold If consecutive absolute difference in the expected value of the log likelihood (Q function) is below this value, the algorithm is fully converged.
+#' @param converge.threshold Stop if the absolute change in log likelihood is below this value.
 #' In practice, parameter estimation will stabilize in a few iterations even with down-sampled cells, so Q difference not reaching this threshold is generally fine.
-#' @param prob.cut Cutoff of posterior probability to determine if a cell is positive or negative with each tag. Default value (0.5) is recommended.
-#' @param min.cell.fit If a tag has too few positive cells, a GLM model cannot be robustly fit.
-#' Therefore, tags with positive cells less than this specified amount will not be processed.
+#' @param prob.cut A tag is called positive when its posterior probability is strictly above this cutoff.
+#' @param min.cell.fit Minimum number of cells in each of the positive and negative
+#' groups before quantile filtering. If a later iteration fails, the last
+#' successful fit is used. If the initial fit fails, the tag receives zero
+#' posterior probability and missing coefficients.
 #' @param max.cell.fit Robust estimation of GLM generally does not require using all cells. For large datasets,
 #' deMULTIplex2 downsample the positive cells and negative cells to the amount specified by this parameter to speed up processing.
 #' @param min.quantile.fit If a cell has total tag count below this quantile, it will be excluded from fitting for robustness.
 #' @param max.quantile.fit If a cell has total tag count above this quantile, it will be excluded from fitting for robustness.
 #' @param residual.type Report which type of residual and use which residual for computing UMAP. "`rqr`": Randomized Quantile Residual. "`pearson`": Pearson residual.
 #' @param plot.umap Compute and plot UMAP with residual ("`residual`"), raw umi count ("`umi`") or do not output UMAP summary plots ("`none`").
-#' @param plot.diagnostics Whether to plot diagnostic plots.
+#' @param plot.diagnostics Include per-tag diagnostic plots in the PDF. Requires UMAP.
 #' @param plot.path Path to output the plots.
 #' @param plot.name Text string to append to the output file name.
-#' @param umap.nn corresponds to the `n_neighbors` parameter in the `umap` function in the `uwot` package.
+#' @param umap.nn Number of neighbors for UMAP. Must be smaller than the number of retained cells.
 #' @param seed Random seed for reproducibility.
 #' @param point.size Size of point in the summary and diagnostic plots.
 #' @param label.size Label size in the summary plot.
@@ -36,15 +41,16 @@
 #' `umap` is the umap coordinates.
 #' `res_mtx` is the residual matrix.
 #' `prob_mtx` is the posterior probability of each cell being positively tagged by each tag.
-#' `coefs` is the parameter estimates of the GLM models.
-#' `df_list` is a list of data frames for each tag containing stats from the final iteration of EM.
-#' @references Qin, Z., Danny, N. C., & Zev Jordan, G. (2023). Demultiplex2: robust sample demultiplexing for scRNA-seq. bioRxiv, 2023.04.11.536275.
+#' `coefs` contains coefficients and dispersion of each tag's negative model.
+#' `df_list` contains per-tag statistics from the last successful iteration.
+#' The adjusted likelihoods `prob0` and `prob1` are the scores used in the
+#' E-step. The posterior probabilities are `post0` and `post1`.
+#' @references Zhu Q, Conrad DN, Gartner ZJ (2024). deMULTIplex2: robust sample
+#' demultiplexing for scRNA-seq. Genome Biology 25, 37. \doi{10.1186/s13059-024-03177-y}
 #'
 #' @examples
-#' res <- demultiplexTags(tag_mtx,
-#'                        plot.path = "~/",
-#'                        plot.name = "test",
-#'                        plot.diagnostics = FALSE)
+#' data(stoeckius_pbmc)
+#' res <- demultiplexTags(stoeckius_pbmc, plot.umap = "none")
 #' table(res$final_assign)
 #'
 #' @importFrom Matrix Matrix rowSums
@@ -71,20 +77,38 @@ demultiplexTags <- function(tag_mtx,
                             point.size = 1,
                             label.size = 3,
                             min.tag.show = 50) {
-    set.seed(seed)
-    # TODO: Need to handle cells if rowSums = 0
-    ## evaluate choices
     plot.umap <- match.arg(plot.umap)
     residual.type <- match.arg(residual.type)
-
-    colnames(tag_mtx) <- as.character(colnames(tag_mtx)) # Make sure the column names are unnamed.
-
-    zero_bc_cells = rowSums(tag_mtx) == 0
-    if (sum(zero_bc_cells) > 0) {
-        message(paste0("Detected ", sum(zero_bc_cells), " cells with 0 barcode count. These cells will not be classified."))
-        tag_mtx = tag_mtx[!zero_bc_cells,]
+    tag_mtx <- validate_tag_counts(tag_mtx)
+    if (!length(init.cos.cut) %in% c(1L, ncol(tag_mtx))) {
+        stop("init.cos.cut must have length one or one value per tag.")
+    }
+    check_cutoff(init.cos.cut, "init.cos.cut", length(init.cos.cut))
+    check_cutoff(prob.cut, "prob.cut")
+    check_cutoff(min.quantile.fit, "min.quantile.fit")
+    check_cutoff(max.quantile.fit, "max.quantile.fit")
+    if (min.quantile.fit > max.quantile.fit) {
+        stop("min.quantile.fit cannot exceed max.quantile.fit.")
+    }
+    check_fit_limit(max.iter, "max.iter")
+    check_fit_limit(min.cell.fit, "min.cell.fit")
+    check_fit_limit(max.cell.fit, "max.cell.fit", allow_inf = TRUE)
+    if (!is.numeric(converge.threshold) || length(converge.threshold) != 1L ||
+        !is.finite(converge.threshold) || converge.threshold < 0) {
+        stop("converge.threshold must be a finite non-negative number.")
+    }
+    if (plot.diagnostics && plot.umap == "none") {
+        stop("plot.diagnostics requires plot.umap = 'umi' or 'residual'.")
+    }
+    if (plot.umap != "none") {
+        check_fit_limit(umap.nn, "umap.nn")
+        if (umap.nn < 2 || umap.nn >= nrow(tag_mtx)) {
+            stop("umap.nn must be at least 2 and smaller than the number of retained cells. ",
+                 "Use plot.umap = 'none' to skip UMAP.")
+        }
     }
 
+    set.seed(seed)
     barcodes <- colnames(tag_mtx)
     # Calculate cosine similarity matrix
     tag_mtx <- Matrix(as.matrix(tag_mtx), sparse = T)
@@ -101,13 +125,14 @@ demultiplexTags <- function(tag_mtx,
     df_list<-list()
     for(bc in barcodes) {
         df <- data.frame(bc.umi = tag_mtx[, bc],
-                         cos.umi = cos.umi_mtx[,bc])
+                         cos.umi = cos.umi_mtx[,bc], row.names = rownames(tag_mtx))
         df$tt.umi <- rowSums(tag_mtx)
 
         cat("Running EM for ", bc, sep = "", fill = T)
         if(length(init.cos.cut) > 1) cos.cut = init.cos.cut[which(barcodes == bc)] else cos.cut = init.cos.cut
         res <- fit.em(df,init.cos.cut = cos.cut, converge.threshold = converge.threshold, max.iter = max.iter, min.cell.fit = min.cell.fit, max.cell.fit = max.cell.fit,
-                      min.quantile.fit = min.quantile.fit, max.quantile.fit = max.quantile.fit)
+                      min.quantile.fit = min.quantile.fit, max.quantile.fit = max.quantile.fit,
+                      tag = bc)
 
         df <- res$df
         df_list[[bc]] <- df
@@ -118,7 +143,7 @@ demultiplexTags <- function(tag_mtx,
     }
 
 
-    # Recompute cosine metric on residual
+    # Use finite residuals for RQR output and visualization.
     if(residual.type == "pearson") {
         res_mtx = pr_mtx
     } else if(residual.type == "rqr") {
@@ -133,9 +158,7 @@ demultiplexTags <- function(tag_mtx,
     res_mtx <- Matrix(as.matrix(res_mtx), sparse = T)
 
     # Assign barcodes to cells
-    call_mtx <- sapply(colnames(prob_mtx), function(bc) {
-        prob_mtx[,bc] > prob.cut
-    })
+    call_mtx <- prob_mtx > prob.cut
     barcode_count = rowSums(call_mtx)
     barcode_assign <- apply(call_mtx, 1, function(x) {
         if (sum(x) == 1) colnames(call_mtx)[which(x)] else NA
@@ -143,17 +166,22 @@ demultiplexTags <- function(tag_mtx,
 
     assign_table = data.frame(barcode_assign = barcode_assign,
                               barcode_count = barcode_count,
-                              droplet_type = ifelse(barcode_count == 1, 'singlet', ifelse(barcode_count == 0, 'negative', 'multiplet')))
+                              droplet_type = ifelse(barcode_count == 1, 'singlet', ifelse(barcode_count == 0, 'negative', 'multiplet')),
+                              stringsAsFactors = FALSE)
     assign_table$final_assign <- assign_table$barcode_assign
     assign_table$final_assign[is.na(assign_table$final_assign)] <- assign_table$droplet_type[is.na(assign_table$final_assign)]
 
-    final_assign <- setNames(assign_table[, "final_assign"], rownames(assign_table))
+    final_assign <- stats::setNames(assign_table[, "final_assign"], rownames(assign_table))
 
 
-    # UMAP Plotting Options
+    # UMAP plotting options
     if (plot.umap == "umi") { # Raw UMI Counts
         umap_res <- compute_umap(tag_mtx, use_dim = ncol(tag_mtx), n_component=2, n_neighbors = umap.nn)
-    } else if (plot.umap == "residual") { # Pearson Residuals
+    } else if (plot.umap == "residual") {
+        if (anyNA(res_mtx)) {
+            stop("Residual UMAP requires finite residuals. Check failed tag fits ",
+                 "or use plot.umap = 'umi' or 'none'.")
+        }
         umap_res <- compute_umap(res_mtx, use_dim = ncol(res_mtx), n_component=2, n_neighbors = umap.nn)
     } else {
         umap_res <-  NA
@@ -161,11 +189,16 @@ demultiplexTags <- function(tag_mtx,
 
     glist <- list()
 
-    if(plot.umap!="none") { # Always plot
+    if (plot.umap != "none") {
+        # Building the grobs can start a graphics device. Open the target first
+        # so a non-interactive run does not also create an empty Rplots.pdf.
+        time <- (Sys.time() %>% make.names() %>% strsplit(split = "X") %>% unlist())[2]
+        grDevices::pdf(file.path(plot.path, paste0(plot.name, "_", time, "_assignment.pdf")), width = 15, height = 8)
+        on.exit(grDevices::dev.off(), add = TRUE)
         message("Plotting final umap...")
         umap_df <- cbind(umap_res, assign_table)
         umap_df$barcode_count = as.character(umap_df$barcode_count)
-        umap_df$barcode_count[umap_df$barcode_count >= 3] = ">=3"
+        umap_df$barcode_count[barcode_count >= 3] = ">=3"
         umap_df$barcode_count <- factor(umap_df$barcode_count, c("0", "1", "2" ,">=3"))
 
         glist[["summary"]] <- plotSummary(umap_df, point.size = point.size, label.size = label.size, min.tag.show = min.tag.show)
@@ -173,7 +206,6 @@ demultiplexTags <- function(tag_mtx,
 
     # Diagnostic Plots
     if (plot.diagnostics) {
-        if(plot.umap=="none") stop("Please specify plot.umap.")
         for (bc in barcodes) {
             df <- data.frame(
                 bc.umi = tag_mtx[, bc],
@@ -182,36 +214,16 @@ demultiplexTags <- function(tag_mtx,
                 prob.pos = prob_mtx[,bc])
             df$tt.umi <- rowSums(tag_mtx)
             df <- cbind(df, umap_df)
-            mappings <- list(
-                c("log(bc.umi)", "cos.umi", "cos.umi"),
-                c("log(tt.umi)", "log(bc.umi)", "prob.pos"),
-                c("log(tt.umi)", "log(tt.umi-bc.umi)", "prob.pos"),
-                c("log(tt.umi)", "res", "prob.pos"),
-                #c("qq"),
-                #c("log(tt.umi)", "log(bc.umi)", "cos.umi"),
-                #c("log(bc.umi)", "cos.umi", "prob.pos"),
-                #c("log(tt.umi)", "cos.umi", "cos.umi"),
-                #c("log(tt.umi)", "res", "cos.umi"),
-                #c("log(res)", "res", "cos.res"),
-                #c("log(res)", "cos.res", "cos.res"),
-                #c("UMAP_1", "UMAP_2", "res"),
-                c("UMAP_1", "UMAP_2", "prob.pos"),
-                c("UMAP_1", "UMAP_2", "barcode_count")
-            )
-            df$barcode_count[call_mtx[,bc] == 0] = NA
-            glist[[bc]] <- plot.all.diagnostics(df, mappings, bc = bc, prob.cut = prob.cut, point.size = point.size, ncol=3)
+            df$barcode_count[!call_mtx[, bc]] <- NA
+            panel <- plot_all_diagnostics(df, bc, point.size)
+            glist <- c(glist, stats::setNames(list(panel), bc))
         }
     }
 
-    time <- (Sys.time() %>% make.names() %>% strsplit(split = "X") %>% unlist())[2]
-    if(length(glist)) {
-        pdf(paste0(plot.path, "/", plot.name, "_", time, "_assignment.pdf"), width = 15, height = 8)
-        for(i in 1:length(glist)) {
-            grid.newpage()
-            message(paste0("Plotting ", names(glist)[i]))
-            grid.draw(glist[[i]])
-        }
-        dev.off()
+    for (i in seq_along(glist)) {
+        if (i > 1L) grid.newpage()
+        message("Plotting ", names(glist)[i])
+        grid.draw(glist[[i]])
     }
 
     return(
@@ -232,14 +244,63 @@ demultiplexTags <- function(tag_mtx,
 
 
 
+validate_tag_counts <- function(tag_mtx) {
+    if (is.data.frame(tag_mtx)) tag_mtx <- as.matrix(tag_mtx)
+    if (inherits(tag_mtx, "dMatrix")) {
+        values <- tag_mtx@x
+    } else if (is.matrix(tag_mtx) && is.numeric(tag_mtx)) {
+        values <- tag_mtx
+    } else {
+        stop("tag_mtx must be a numeric matrix or data frame of raw UMI counts.")
+    }
+    if (!nrow(tag_mtx) || !ncol(tag_mtx)) {
+        stop("tag_mtx must contain at least one cell and one tag.")
+    }
+    if (any(!is.finite(values)) || any(values < 0) || any(values != floor(values))) {
+        stop("tag_mtx must contain finite, non-negative whole UMI counts.")
+    }
+    tags <- as.character(colnames(tag_mtx))
+    if (!length(tags) || anyNA(tags) || any(!nzchar(trimws(tags))) || anyDuplicated(tags)) {
+        stop("Provide unique, non-empty tag names as column names of tag_mtx.")
+    }
+    colnames(tag_mtx) <- tags
+    cells <- rownames(tag_mtx)
+    if (!is.null(cells) && (anyNA(cells) || any(!nzchar(trimws(cells))) || anyDuplicated(cells))) {
+        stop("Cell names in tag_mtx must be unique and non-empty.")
+    }
+    zero <- rowSums(tag_mtx) == 0
+    if (all(zero)) stop("All cells have zero total tag counts.")
+    if (any(zero)) {
+        message("Detected ", sum(zero), " cells with zero total tag counts. ",
+                "These cells will not be classified.")
+        if (is.null(cells)) rownames(tag_mtx) <- as.character(seq_len(nrow(tag_mtx)))
+        tag_mtx <- tag_mtx[!zero, , drop = FALSE]
+    }
+    tag_mtx
+}
+
+check_cutoff <- function(value, name, n = 1L) {
+    if (!is.numeric(value) || length(value) != n ||
+        any(!is.finite(value)) || any(value < 0 | value > 1)) {
+        stop(name, " must contain ", n, " finite value(s) between 0 and 1.")
+    }
+}
+
+check_fit_limit <- function(value, name, allow_inf = FALSE) {
+    if (!is.numeric(value) || length(value) != 1L || is.na(value) ||
+        (!allow_inf && !is.finite(value)) || value < 1 || value != floor(value)) {
+        stop(name, " must be a positive whole number.", if (allow_inf) " Inf is also supported.")
+    }
+}
+
 # Compute rqr for poisson regression, function adapted from qresiduals {statmod}
 rqr.poisson <- function(df, y, fit = "fit") {
     y = df[[y]]
     mu = df[[fit]]
-    a <- ppois(y - 1, mu)
-    b <- ppois(y, mu)
-    u <- runif(n = length(y), min = a, max = b)
-    rqr_pred <- qnorm(u)
+    a <- stats::ppois(y - 1, mu)
+    b <- stats::ppois(y, mu)
+    u <- stats::runif(n = length(y), min = a, max = b)
+    stats::qnorm(u)
 }
 
 
@@ -255,108 +316,81 @@ rqr.nb <- function (df, y, fit = "fit", model)
     }
     mu <- df[[fit]]
     p <- size/(mu + size)
-    a <- ifelse(y > 0, pbeta(p, size, pmax(y, 1)), 0)
-    b <- pbeta(p, size, y + 1)
-    u <- runif(n = length(y), min = a, max = b)
-    qnorm(u)
+    a <- ifelse(y > 0, stats::pbeta(p, size, pmax(y, 1)), 0)
+    b <- stats::pbeta(p, size, y + 1)
+    u <- stats::runif(n = length(y), min = a, max = b)
+    stats::qnorm(u)
 }
 
+
+point_layer <- function() {
+    if (requireNamespace("ggrastr", quietly = TRUE)) ggrastr::geom_point_rast else ggplot2::geom_point
+}
 
 #' @importFrom magrittr %>%
 #' @importFrom dplyr summarize_at group_by_at
 #' @importFrom gridExtra arrangeGrob
-#' @importFrom ggplot2 ggplot aes aes_string scale_color_manual theme_bw ggtitle guides geom_text
-plotSummary <- function(df, point.size = 1, label.size = 3 , min.tag.show = 50) {
-    geom_point_plot <- ifelse("ggrastr" %in% rownames(installed.packages()), ggrastr::geom_point_rast, ggplot2::geom_point)
+#' @importFrom ggplot2 ggplot aes scale_color_manual theme_bw ggtitle guides geom_text
+plotSummary <- function(df, point.size = 1, label.size = 3, min.tag.show = 50) {
+    geom_point_plot <- point_layer()
+    tags <- unique(df$barcode_assign[!is.na(df$barcode_assign)])
+    g1 <- ggplot(df, aes(.data$UMAP_1, .data$UMAP_2)) +
+        theme_bw() + ggtitle("barcode_assign") + guides(color = "none")
+    if (length(tags)) {
+        colors <- stats::setNames(get_factor_color(tags, "Set1"), tags)
+        g1 <- g1 + geom_point_plot(aes(color = .data$barcode_assign), stroke = 0, size = point.size) +
+            scale_color_manual(values = colors, na.value = "lightgrey")
+        show_bc <- names(which(table(df$barcode_assign) > min.tag.show))
+        label_data <- df %>% group_by_at("barcode_assign") %>%
+            summarize_at(c("UMAP_1", "UMAP_2"), stats::median)
+        label_data <- label_data[label_data$barcode_assign %in% show_bc, , drop = FALSE]
+        g1 <- g1 + geom_text(aes(label = .data$barcode_assign), color = "black",
+                             size = label.size, data = label_data)
+    } else {
+        g1 <- g1 + geom_point_plot(color = "lightgrey", stroke = 0, size = point.size)
+    }
 
-    unq_bcs = unique(df$barcode_assign)
-    unq_bcs = unq_bcs[!is.na(unq_bcs)]
-    use_color = get_factor_color(unq_bcs, "Set1")
-    names(use_color) = unq_bcs
-
-    g1 <- ggplot(df, aes_string("UMAP_1", "UMAP_2")) +
-        geom_point_plot(aes_string(color = "barcode_assign"), stroke = 0, size = point.size) +
-        #geom_point_plot(data = df[!is.na(df[["barcode_assign"]]), ], aes_string(color = "barcode_assign"), stroke = 0, size = .5) +
-        scale_color_manual(values = use_color, na.value='lightgrey') +
-        theme_bw() +
-        ggtitle("barcode_assign") +
-        guides(color = "none")
-    show_bc = names(which(table(df[["barcode_assign"]]) > min.tag.show))
-    label_data <- df %>% group_by_at("barcode_assign") %>% summarize_at(c("UMAP_1", "UMAP_2"), median)
-    label_data <- label_data[label_data[["barcode_assign"]] %in% show_bc,,drop=F]
-    g1 <- g1 + geom_text(
-        aes_string(
-            x="UMAP_1",y="UMAP_2",
-            label = "barcode_assign"
-        ),
-        color = "black",
-        size = label.size,
-        data = label_data
-    )
-    count_color = get_gradient_color("BlueGreenRed", cnum = length(levels(df$barcode_count)))
-    names(count_color) = levels(df$barcode_count)
-    g2 <- ggplot(df, aes_string("UMAP_1", "UMAP_2")) +
-        geom_point_plot(aes_string(color = "barcode_count"), stroke = 0, size = point.size) +
-        scale_color_manual(values = count_color, na.value='lightgrey') +
-        theme_bw() +
-        ggtitle("barcode_count")
-    return(arrangeGrob(g1,g2, ncol = 2))
+    g2 <- ggplot(df, aes(.data$UMAP_1, .data$UMAP_2)) +
+        geom_point_plot(aes(color = .data$barcode_count), stroke = 0, size = point.size) +
+        count_color_scale(df$barcode_count) +
+        theme_bw() + ggtitle("barcode_count")
+    arrangeGrob(g1, g2, ncol = 2)
 }
 
+count_color_scale <- function(counts) {
+    colors <- get_gradient_color("BlueGreenRed", cnum = nlevels(counts))
+    scale_color_manual(values = stats::setNames(colors, levels(counts)), na.value = "lightgrey")
+}
 
 #' @importFrom gridExtra arrangeGrob
 #' @importFrom ggExtra ggMarginal
-#' @importFrom ggplot2 ggplot aes aes_string scale_color_manual scale_color_gradientn theme_bw ggtitle guides geom_text stat_qq stat_qq_line xlab ylab geom_abline theme_classic labs
-plot.all.diagnostics <- function(df, mappings, bc, prob.cut = 0.5, point.size = 1, ncol = 3) {
-    geom_point_plot <- ifelse("ggrastr" %in% rownames(installed.packages()), ggrastr::geom_point_rast, ggplot2::geom_point)
+#' @importFrom ggplot2 ggplot aes scale_color_gradientn theme_bw ggtitle labs
+plot_all_diagnostics <- function(df, bc, point.size = 1) {
+    geom_point_plot <- point_layer()
+    df[["log(bc.umi)"]] <- log(df$bc.umi)
+    df[["log(tt.umi)"]] <- log(df$tt.umi)
+    df[["log(tt.umi-bc.umi)"]] <- log(df$tt.umi - df$bc.umi)
 
-    plot_list <- list()
-    for(i in 1:length(mappings)){
-        map <- mappings[[i]]
-        if(map[1] == "qq") {
-            # QQ plot
-            p = ggplot(df[df$prob.pos < prob.cut,], aes(sample=res))+stat_qq(size = point.size, stroke = 0) +
-                stat_qq_line() +
-                xlab("Normal quantiles") +
-                ylab("Residual quantiles") +
-                theme_bw()
-        } else if(map[1] == "qq_init") {
-            p = ggplot(dd1, aes(x = theoretical, y = sample)) + geom_point(alpha = 0.3) +
-                geom_abline(intercept = 0, slope = 1, color = "blue") +
-                theme_classic() +
-                ggtitle("QQ plot of standardized residuals")
-        } else if (map[1] == "qq_final") {
-            p = ggplot(dd2, aes(x = theoretical, y = sample)) + geom_point(alpha = 0.3) +
-                geom_abline(intercept = 0, slope = 1, color = "blue") +
-                theme_classic() +
-                ggtitle("QQ plot of standardized residuals")
-        }else {
-            p <- ggplot(df, aes_string(map[1], map[2])) +
-                geom_point_plot(aes_string(color = map[3]), stroke = 0, size = point.size) +
-                ggtitle(bc) +
-                theme_bw() +
-                labs(color = gsub("_","\n",map[3]))
-
-            count_color = get_gradient_color("BlueGreenRed", cnum = length(levels(df$barcode_count)))
-            names(count_color) = levels(df$barcode_count)
-            if(map[3] == "barcode_count") {
-                p = p + scale_color_manual(values = count_color, na.value='lightgrey')
-            } else {
-                p = p + scale_color_gradientn(colors = get_gradient_color("BlueGreenRed"))
-            }
-
-            if(map[1]!= "UMAP_1"){
-                p = ggMarginal(p, type = "histogram")
-            }
+    panel <- function(x, y, color) {
+        keep <- is.finite(df[[x]]) & is.finite(df[[y]])
+        p <- ggplot(df[keep, , drop = FALSE], aes(.data[[x]], .data[[y]])) +
+            geom_point_plot(aes(color = .data[[color]]), stroke = 0, size = point.size) +
+            ggtitle(bc) + theme_bw() + labs(color = gsub("_", "\n", color))
+        if (color == "barcode_count") {
+            p <- p + count_color_scale(df$barcode_count)
+        } else {
+            p <- p + scale_color_gradientn(colors = get_gradient_color("BlueGreenRed"))
         }
-        plot_list[[i]] <- p
+        if (x != "UMAP_1" && any(keep)) p <- ggMarginal(p, type = "histogram")
+        p
     }
-    return(arrangeGrob(grobs = plot_list, ncol = ncol))
+    arrangeGrob(
+        panel("log(bc.umi)", "cos.umi", "cos.umi"),
+        panel("log(tt.umi)", "log(bc.umi)", "prob.pos"),
+        panel("log(tt.umi)", "log(tt.umi-bc.umi)", "prob.pos"),
+        panel("log(tt.umi)", "res", "prob.pos"),
+        panel("UMAP_1", "UMAP_2", "prob.pos"),
+        panel("UMAP_1", "UMAP_2", "barcode_count"),
+        ncol = 3
+    )
 }
-
-
-
-
-
-
-

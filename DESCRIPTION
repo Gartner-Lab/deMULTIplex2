@@ -1,39 +1,54 @@
 Package: deMULTIplex2
 Type: Package
-Title: deMULTIplex2: robust sample demultiplexing for scRNA-seq
-Version: 1.0.2
-Date: 2023-04-12
-Author: Qin Zhu, Daniel N. Conrad, Zev J. Gartner
-Maintainer: Qin Zhu <qin.zhu@ucsf.edu>
-Description: Demultiplex2 is a bioinformatics algorithm for demultiplexing multiplexed single cell datasets. It is built on a statistical model of tag read counts derived from the physical mechanism of tag cross-contamination. See Zhu Q, Conrad DN, Gartner ZJ (2023)  <doi:10.1101/2023.04.11.536275> for details.
+Title: Robust Sample Demultiplexing for Single-Cell RNA Sequencing
+Version: 1.0.2.9000
+Date: 2026-12-31
+Authors@R: c(
+    person("Qin", "Zhu", email = "qin.zhu@ucsf.edu", role = c("aut", "cre")),
+    person(c("Daniel", "N."), "Conrad", role = "aut"),
+    person(c("Zev", "J."), "Gartner", role = "aut"))
+Description: Infer sample identities from tag counts in multiplexed
+    single-cell datasets. Negative binomial regression and expectation
+    maximization model tag cross-contamination as described by
+    Zhu, Conrad and Gartner (2024) <doi:10.1186/s13059-024-03177-y>.
+URL: https://github.com/Gartner-Lab/deMULTIplex2
+BugReports: https://github.com/Gartner-Lab/deMULTIplex2/issues
 Depends:
     R (>= 3.5.0)
 Imports:
-    tidyr,
-    magrittr,
+    Biostrings,
+    data.table,
     dplyr,
-    Matrix,
-    MASS,
-    RColorBrewer,
+    ggExtra,
     ggplot2,
+    grDevices,
     grid,
     gridExtra,
-    viridis,
-    ggExtra,
-    stringdist,
+    magrittr,
+    MASS,
+    Matrix,
+    RColorBrewer,
     ShortRead,
-    data.table,
+    stats,
+    stringdist,
+    stringr,
+    tidyr,
     uwot,
-    XVector,
-    devtools
+    viridis,
+    XVector
 Suggests:
+    colorspace,
     ggrastr,
+    gplots,
+    Seurat,
     testthat (>= 3.0.0)
+Enhances:
+    deMULTIplex,
+    demuxmix
 Config/testthat/edition: 3
 License: CC BY 4.0
 Encoding: UTF-8
-LazyLoad: yes
 LazyData: true
 biocViews: Software, Sequencing, RNASeq
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.2.3
+RoxygenNote: 7.3.3

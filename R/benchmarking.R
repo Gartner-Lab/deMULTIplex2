@@ -1,28 +1,60 @@
 
-# These functions are used to benchmark deMULTIplex2 and existing methods.
-
+#' Evaluate sample assignments against known identities
+#'
+#' `confusion_stats()` scores existing calls. The benchmark functions run
+#' the indicated method first. The optional comparisons require the
+#' corresponding deMULTIplex, Seurat, or demuxmix package.
+#'
+#' @param call_label Predicted tag or droplet label for each cell.
+#' @param true_label Reference identities. Use cell barcodes as names to
+#'   align calls by cell. Unnamed vectors must have matching length and order.
+#' @param tag_mapping Data frame with `tag` (predicted tag name) and
+#'   `true_label` (reference identity) columns.
+#' @param call.multiplet,true.multiplet Labels denoting multiplets in the
+#'   predictions and reference, respectively.
+#' @param tag_mtx Cell-by-tag UMI count matrix.
+#' @param rna_mtx Gene-by-cell count matrix for the same cells.
+#' @param plot.path,plot.name Directory and file prefix for deMULTIplex2
+#'   plots. Other methods retain these arguments for compatibility.
+#' @param width,height Retained for compatibility. No effect on output.
+#' @inheritParams demultiplexTags
+#' @return A list containing the confusion table (`acc_mtx`), per-identity
+#'   statistics (`tag_stats`), and singlet and doublet summaries
+#'   (`singlet_avg_stats`, `doublet_avg_stats`). Benchmark functions also
+#'   return elapsed time and method results (`res`, or `call` for demuxmix).
+#' @examples
+#' mapping <- data.frame(tag = c("A", "B"), true_label = c("one", "two"))
+#' confusion_stats(c("A", "B", "Multiplet"), c("one", "two", "doublet"), mapping)
+#' @rdname benchmarking
 #' @export
 confusion_stats <- function(call_label, true_label,
                             tag_mapping,
                             call.multiplet = 'Multiplet',
                             true.multiplet = "doublet",
                             plot.path =getwd(), plot.name = 'benchmark_', width = 3.5, height = 2.5) {
-    call_label <- as.character(call_label[names(true_label)])
+    if (!is.null(names(true_label)) && !is.null(names(call_label))) {
+        if (anyDuplicated(names(true_label)) || anyDuplicated(names(call_label)))
+            stop("Cell names must be unique.")
+        call_label <- call_label[names(true_label)]
+    } else if (length(true_label) != length(call_label)) {
+        stop("Unnamed calls and reference labels must have equal lengths.")
+    }
+    call_label <- as.character(call_label)
     call_label[is.na(call_label)] <- 'NA'
     acc_mtx <- as.data.frame.matrix(table(call_label, true_label))
-    # breaksList <- seq(0,1e3,by=1e2)
-    # graphics.off() # Shut down open plotting devices if any left over
-    # pdf(paste0(plot.path, plot.name, "_accmtx", ".pdf"), width = 3.5, height = 2.5)
-    # pheatmap(acc_mtx, cluster_rows = F, cluster_cols = F, display_numbers =T, number_format ="%.0f", fontsize = 8, fontsize_number=8, color = colorRampPalette(c("white", "#c73647"))(length(breaksList)), breaks = breaksList)
-    # dev.off()
-
-    unq_true_label <- tag_mapping$true_label
+    if (!all(c("tag", "true_label") %in% names(tag_mapping)) || !length(tag_mapping$tag))
+        stop("tag_mapping must contain tag and true_label columns.")
+    tags <- as.character(tag_mapping$tag)
+    identities <- as.character(tag_mapping$true_label)
+    unq_true_label <- unique(identities)
     tag_stats <- list()
     for(tb in unq_true_label) {
-        tp <- sum(call_label %in% tag_mapping$tag[tag_mapping$true_label == tb] & true_label %in% tag_mapping$true_label[tag_mapping$true_label == tb], na.rm=T)
-        fp <- sum(call_label %in% tag_mapping$tag[tag_mapping$true_label == tb], na.rm=T) - tp
-        fn <- sum(!call_label %in% tag_mapping$tag[tag_mapping$true_label == tb] & true_label %in% tag_mapping$true_label[tag_mapping$true_label == tb], na.rm=T) # Note when multiple-to-one mapping exists this code does not work
-        tn <- sum(!call_label %in% tag_mapping$tag[tag_mapping$true_label == tb] & !true_label %in% tag_mapping$true_label[tag_mapping$true_label == tb], na.rm=T)
+        predicted <- call_label %in% tags[identities == tb]
+        observed <- true_label %in% tb
+        tp <- sum(predicted & observed)
+        fp <- sum(predicted & !observed)
+        fn <- sum(!predicted & observed)
+        tn <- sum(!predicted & !observed)
         precision = tp/(tp+fp); if(is.na(precision)) precision = 0
         recall = tp/(tp+fn); if(is.na(recall)) recall = 0
         f_score <- tp / (tp + 0.5 * (fp + fn)); if(is.na(f_score)) f_score = 0
@@ -39,8 +71,8 @@ confusion_stats <- function(call_label, true_label,
         f_score = mean(sapply(tag_stats, function(x)x['f_score']))
     )
 
-    doublet_called_singlet_rate <- sum(true_label == true.multiplet & call_label %in% tag_mapping$tag, na.rm=T) / sum(true_label == true.multiplet, na.rm=T)
-    doublet_called_negative_rate <- sum(true_label == true.multiplet & !call_label %in% c(tag_mapping$tag, call.multiplet), na.rm=T) / sum(true_label == true.multiplet, na.rm=T)
+    doublet_called_singlet_rate <- sum(true_label == true.multiplet & call_label %in% tags, na.rm=T) / sum(true_label == true.multiplet, na.rm=T)
+    doublet_called_negative_rate <- sum(true_label == true.multiplet & !call_label %in% c(tags, call.multiplet), na.rm=T) / sum(true_label == true.multiplet, na.rm=T)
     doublet_called_doublet_rate <- sum(true_label == true.multiplet & call_label == call.multiplet, na.rm=T) / sum(true_label == true.multiplet, na.rm=T)
     doublet_stats <- c(recall = doublet_called_doublet_rate , doublet_called_singlet = doublet_called_singlet_rate, doublet_called_negative = doublet_called_negative_rate)
 
@@ -52,6 +84,7 @@ confusion_stats <- function(call_label, true_label,
     ))
 }
 
+#' @rdname benchmarking
 #' @export
 benchmark_demultiplex2 <- function(tag_mtx, true_label,
                                    tag_mapping,
@@ -66,11 +99,12 @@ benchmark_demultiplex2 <- function(tag_mtx, true_label,
                                    max.iter = 30,
                                    min.quantile.fit = 0.05, # Remove cells with total umi less than the specified quantile, which could be beads
                                    max.quantile.fit = 0.95, # Remove cells with total umi greater than the specified quantile, which could be multiplets
-                                   residual.type = c("rqr", 'pearson'), # ONLY use RQR for future
-                                   plot.umap = c("residual", "umi"),
+                                   residual.type = c("rqr", 'pearson'),
+                                   plot.umap = c("residual", "umi", "none"),
                                    plot.diagnostics = T) {
-    set.seed(seed)
-    require(deMULTIplex2)
+    plot.umap <- match.arg(plot.umap)
+    residual.type <- match.arg(residual.type)
+    if (missing(plot.diagnostics) && plot.umap == "none") plot.diagnostics <- FALSE
     start_time <- Sys.time()
     res <- demultiplexTags(tag_mtx,
                            init.cos.cut = init.cos.cut,
@@ -81,13 +115,13 @@ benchmark_demultiplex2 <- function(tag_mtx, true_label,
                            max.cell.fit = max.cell.fit,
                            min.quantile.fit = min.quantile.fit, # Remove cells with total umi less than the specified quantile, which could be beads
                            max.quantile.fit = max.quantile.fit, # Remove cells with total umi greater than the specified quantile, which could be multiplets
-                           residual.type = residual.type, # ONLY use RQR for future
+                           residual.type = residual.type,
                            plot.umap = plot.umap,
                            plot.diagnostics = plot.diagnostics,
                            plot.path = plot.path,
                            plot.name = plot.name,
                            umap.nn = 30L,
-                           seed = 1,
+                           seed = seed,
                            point.size = 1,
                            label.size = 3)
     end_time <- Sys.time()
@@ -113,51 +147,38 @@ benchmark_demultiplex2 <- function(tag_mtx, true_label,
 }
 
 
+#' @rdname benchmarking
 #' @export
 benchmark_demultiplex1 <- function(tag_mtx, true_label,
                                    tag_mapping,
                                    true.multiplet = "doublet",
                                    plot.path =getwd(), plot.name = 'benchmark_demultiplex1', width = 3.5, height = 2.5) {
-    require(deMULTIplex)
+    if (!requireNamespace("deMULTIplex", quietly = TRUE))
+        stop("Install deMULTIplex to run benchmark_demultiplex1().")
 
     start_time <- Sys.time()
-    ## Round 1 -----------------------------------------------------------------------------------------------------
-    ## Perform Quantile Sweep
-    bar.table <- tag_mtx
-    bar.table_sweep.list <- list()
-    n <- 0
-    for (q in seq(0.01, 0.99, by=0.02)) {
-        print(q)
-        n <- n + 1
-        bar.table_sweep.list[[n]] <- classifyCells(bar.table, q=q)
-        names(bar.table_sweep.list)[n] <- paste("q=",q,sep="")
+    # The original deMULTIplex classifier takes log2 followed by
+    # as.data.frame(), which cannot coerce a Matrix object.
+    tag_mtx <- as.matrix(tag_mtx)
+    sweep_quantiles <- function(counts) {
+        qs <- seq(0.01, 0.99, by = 0.02)
+        calls <- lapply(qs, function(q) deMULTIplex::classifyCells(counts, q = q))
+        names(calls) <- paste0("q=", qs)
+        thresholds <- deMULTIplex::findThresh(call.list = calls)
+        q <- deMULTIplex::findQ(thresholds$res, thresholds$extrema)
+        if (length(q) != 1L || !is.finite(q))
+            stop("deMULTIplex could not determine a quantile for these counts.")
+        deMULTIplex::classifyCells(counts, q = q)
     }
-    ## Identify ideal inter-maxima quantile to set barcode-specific thresholds
-    threshold.results1 <- findThresh(call.list=bar.table_sweep.list)
-    ggplot(data=threshold.results1$res, aes(x=q, y=Proportion, color=Subset)) + geom_line() + theme(legend.position = "none") +
-        geom_vline(xintercept=threshold.results1$extrema, lty=2) + scale_color_manual(values=c("red","black","blue"))
-
-    round1.calls <- classifyCells(bar.table, q=findQ(threshold.results1$res, threshold.results1$extrema))
-    neg.cells <- names(round1.calls)[which(round1.calls == "Negative")]
-    bar.table <- bar.table[-which(rownames(bar.table) %in% neg.cells), ]
-
-    ## Round 2 -----------------------------------------------------------------------------------------------------
-    bar.table_sweep.list <- list()
-    n <- 0
-    for (q in seq(0.01, 0.99, by=0.02)) {
-        print(q)
-        n <- n + 1
-        bar.table_sweep.list[[n]] <- classifyCells(bar.table, q=q)
-        names(bar.table_sweep.list)[n] <- paste("q=",q,sep="")
+    # The second sweep already includes any newly identified negatives.
+    first <- sweep_quantiles(tag_mtx)
+    negatives <- first[which(first == "Negative")]
+    keep <- !rownames(tag_mtx) %in% names(negatives)
+    final.calls <- if (length(negatives) && any(keep)) {
+        c(sweep_quantiles(tag_mtx[keep, , drop = FALSE]), negatives)
+    } else {
+        first
     }
-
-    threshold.results2 <- findThresh(call.list=bar.table_sweep.list)
-    round2.calls <- classifyCells(bar.table, q=findQ(threshold.results2$res, threshold.results2$extrema))
-    neg.cells <- c(neg.cells, names(round2.calls)[which(round2.calls == "Negative")])
-
-    ## Repeat until all no negative cells remain (usually 3 rounds)...
-    final.calls <- c(round2.calls, rep("Negative",length(neg.cells)))
-    names(final.calls) <- c(names(round2.calls),neg.cells)
     end_time <- Sys.time()
 
     use_time = end_time - start_time
@@ -176,24 +197,40 @@ benchmark_demultiplex1 <- function(tag_mtx, true_label,
 }
 
 
+# Both comparisons use tag-matrix order for cell-specific covariates.
+align_benchmark_rna <- function(rna_mtx, tag_mtx) {
+    ids <- rownames(tag_mtx)
+    if (is.null(ids) || is.null(colnames(rna_mtx))) {
+        if (ncol(rna_mtx) != nrow(tag_mtx)) stop("Cell counts differ between matrices.")
+        return(rna_mtx)
+    }
+    idx <- match(ids, colnames(rna_mtx))
+    if (anyNA(idx) || anyDuplicated(ids) || anyDuplicated(colnames(rna_mtx)))
+        stop("Each tag-matrix cell must match a unique RNA cell.")
+    rna_mtx[, idx, drop = FALSE]
+}
+
+#' @rdname benchmarking
 #' @export
 benchmark_HTODemux <- function(tag_mtx, rna_mtx,
                                true_label,
                                tag_mapping,
                                true.multiplet = "doublet",
                                plot.path =getwd(), plot.name = 'benchmark_HTODemux', width = 3.5, height = 2.5) {
-    require(Seurat)
+    if (!requireNamespace("Seurat", quietly = TRUE))
+        stop("Install Seurat to run benchmark_HTODemux().")
+    rna_mtx <- align_benchmark_rna(rna_mtx, tag_mtx)
     start_time <- Sys.time()
-    seu_obj <- CreateSeuratObject(counts = rna_mtx)
-    seu_obj[["HTO"]] <- CreateAssayObject(counts = t(tag_mtx))
+    seu_obj <- Seurat::CreateSeuratObject(counts = rna_mtx)
+    seu_obj[["HTO"]] <- Seurat::CreateAssayObject(counts = Matrix::t(tag_mtx))
     # Normalize HTO data, here we use centered log-ratio (CLR) transformation
-    seu_obj <- NormalizeData(seu_obj, assay = "HTO", normalization.method = "CLR")
-    seu_obj <- HTODemux(seu_obj, assay = "HTO", positive.quantile = 0.99)
-
-    use_levels = sort(unique(as.character(seu_obj$hash.ID)))
-    use_levels <- c(use_levels[!use_levels %in% c("Doublet",  "Negative")], c("Doublet",  "Negative"))
-    seu_obj$hash.ID <- factor(as.character(seu_obj$hash.ID), levels = use_levels)
+    seu_obj <- Seurat::NormalizeData(seu_obj, assay = "HTO", normalization.method = "CLR")
+    seu_obj <- Seurat::HTODemux(seu_obj, assay = "HTO", positive.quantile = 0.99)
     seu_call <- as.character(seu_obj$hash.ID)
+    # Seurat may replace underscores in feature names with hyphens.
+    tag_index <- match(seu_call, rownames(seu_obj[["HTO"]]))
+    singlets <- !is.na(tag_index)
+    seu_call[singlets] <- colnames(tag_mtx)[tag_index[singlets]]
     names(seu_call) <- colnames(seu_obj)
     end_time <- Sys.time()
     use_time = end_time - start_time
@@ -208,19 +245,28 @@ benchmark_HTODemux <- function(tag_mtx, rna_mtx,
 }
 
 
+demuxmix_calls <- function(dmm) {
+    labels <- demuxmix::dmmClassify(dmm)
+    calls <- as.character(labels$HTO)
+    other <- which(labels$Type != "singlet")
+    calls[other] <- as.character(labels$Type[other])
+    names(calls) <- rownames(labels)
+    calls
+}
+
+#' @rdname benchmarking
 #' @export
 benchmark_demuxmix_full <- function(tag_mtx, rna_mtx,
                                     true_label,
                                     tag_mapping,
                                     true.multiplet = "doublet",
                                     plot.path = getwd(), plot.name = 'benchmark_demuxmix_full_', width = 3.5, height = 2.5) {
+    if (!requireNamespace("demuxmix", quietly = TRUE))
+        stop("Install demuxmix to run benchmark_demuxmix_full().")
+    rna_mtx <- align_benchmark_rna(rna_mtx, tag_mtx)
     start_time <- Sys.time()
-    dmm <- demuxmix(as.matrix(t(tag_mtx)), rna = Matrix::colSums(rna_mtx > 0))
-    classLabels <- dmmClassify(dmm)
-    classLabels$assign <- classLabels$HTO
-    classLabels$assign[classLabels$Type != 'singlet'] <- classLabels$Type[classLabels$Type != 'singlet']
-    call_demuxmixfull <- classLabels$assign
-    names(call_demuxmixfull) <- rownames(classLabels)
+    dmm <- demuxmix::demuxmix(as.matrix(Matrix::t(tag_mtx)), rna = Matrix::colSums(rna_mtx > 0))
+    call_demuxmixfull <- demuxmix_calls(dmm)
     end_time <- Sys.time()
     use_time = end_time - start_time
     conf_stats <- confusion_stats(call_demuxmixfull, true_label,
@@ -234,20 +280,18 @@ benchmark_demuxmix_full <- function(tag_mtx, rna_mtx,
 }
 
 
+#' @rdname benchmarking
 #' @export
 benchmark_demuxmix_naive <- function(tag_mtx,
                                      true_label,
                                      tag_mapping,
                                      true.multiplet = "doublet",
                                      plot.path = getwd(), plot.name = 'benchmark_demuxmix_naive', width = 3.5, height = 2.5) {
+    if (!requireNamespace("demuxmix", quietly = TRUE))
+        stop("Install demuxmix to run benchmark_demuxmix_naive().")
     start_time <- Sys.time()
-    dmmNaive <- demuxmix(as.matrix(t(tag_mtx)), model = "naive")
-    classLabelsNaive <- dmmClassify(dmmNaive)
-    classLabelsNaive$assign <- classLabelsNaive$HTO
-    classLabelsNaive$assign[classLabelsNaive$Type != 'singlet'] <- classLabelsNaive$Type[classLabelsNaive$Type != 'singlet']
-    call_demuxmixNaive <- classLabelsNaive$assign
-    names(call_demuxmixNaive) <- rownames(classLabelsNaive)
-    test_text <- paste0("benchmark_Gaublomme_human_st_", "demuxmixNaive_")
+    dmmNaive <- demuxmix::demuxmix(as.matrix(Matrix::t(tag_mtx)), model = "naive")
+    call_demuxmixNaive <- demuxmix_calls(dmmNaive)
     end_time <- Sys.time()
     use_time = end_time - start_time
     conf_stats <- confusion_stats(call_demuxmixNaive, true_label,
@@ -264,41 +308,70 @@ benchmark_demuxmix_naive <- function(tag_mtx,
 
 
 
+#' Calculate ROC curves and area under the curve
+#'
+#' A cell is positive when its probability exceeds the cutoff. The mean
+#' curve averages the true and false positive rates over tags at each cutoff.
+#' If a class has no reference cells, its rate is undefined.
+#'
+#' @param tl Logical or binary reference labels, one per cell.
+#' @param prob Positive-class probabilities in the same order as `tl`.
+#' @param cuts Numeric probability cutoffs.
+#' @param prob_mtx Cell-by-tag probability matrix with named columns.
+#' @param true_label Reference tag names for each cell. If both row names
+#'   and label names are available, cells are matched by name.
+#' @param x,y False and true positive rates, respectively.
+#' @return `roc_stats()` returns a matrix with columns `tpr` and `fpr`.
+#'   `prob_to_mean_roc()` returns a data frame with columns `mean_fpr` and
+#'   `mean_tpr`. `compute_auc()` returns the trapezoidal area over the supplied
+#'   range of false positive rates.
+#' @examples
+#' rates <- roc_stats(c(TRUE, FALSE), c(0.9, 0.2), cuts = c(0, 0.5, 1))
+#' compute_auc(rates[, "fpr"], rates[, "tpr"])
+#' @rdname roc_stats
 #' @export
 roc_stats <- function(tl, prob, cuts = seq(0, 1, .01)) {
-    t(sapply(cuts, function(x) {
-        pred_bin <- prob > x
-        tpr <- sum(pred_bin & tl, na.rm=T) / sum(tl, na.rm=T)
-        fpr <- sum(pred_bin & !tl, na.rm=T) / sum(!tl, na.rm=T)
-        c(tpr = tpr, fpr = fpr)
-    }))
+    if (length(tl) != length(prob)) stop("tl and prob must have equal lengths.")
+    if (!all(is.na(tl) | tl %in% c(0, 1))) stop("tl must contain binary labels.")
+    # Locate every cutoff in each sorted class instead of scanning all cells
+    # once per cutoff. Values equal to the cutoff remain negative.
+    rate <- function(idx) {
+        values <- sort(prob[idx])
+        (length(values) - findInterval(cuts, values)) / sum(idx, na.rm = TRUE)
+    }
+    rates <- cbind(tpr = rate(tl == 1), fpr = rate(tl == 0))
+    rownames(rates) <- names(cuts)
+    rates
 }
 
+#' @rdname roc_stats
 #' @export
 prob_to_mean_roc <- function(prob_mtx, true_label, cuts = seq(0, 1, .01)) {
+    if (is.null(colnames(prob_mtx)) || !ncol(prob_mtx) || anyDuplicated(colnames(prob_mtx)))
+        stop("prob_mtx must have unique tag names.")
+    if (!is.null(rownames(prob_mtx)) && !is.null(names(true_label))) {
+        idx <- match(rownames(prob_mtx), names(true_label))
+        if (anyNA(idx) || anyDuplicated(names(true_label)) || anyDuplicated(rownames(prob_mtx)))
+            stop("Each probability row must match a unique reference label.")
+        true_label <- true_label[idx]
+    }
     roc_res <- lapply(colnames(prob_mtx), function(bc) {
-        true_label_bin <- true_label==bc
-        as.data.frame(roc_stats(true_label_bin, prob_mtx[,bc]))
+        roc_stats(true_label == bc, prob_mtx[, bc], cuts = cuts)
     })
-    names(roc_res) <- colnames(prob_mtx)
-    tpr_mtx <- sapply(roc_res, function(bc) {
-        bc$tpr
-    })
-    fpr_mtx <- sapply(roc_res, function(bc) {
-        bc$fpr
-    })
-    return(
-        data.frame(
-            mean_fpr = rowMeans(fpr_mtx),
-            mean_tpr = rowMeans(tpr_mtx)
-        )
-    )
+    rates <- Reduce(`+`, roc_res) / length(roc_res)
+    data.frame(mean_fpr = unname(rates[, "fpr"]), mean_tpr = unname(rates[, "tpr"]))
 }
 
+#' @rdname roc_stats
 #' @export
 compute_auc <- function(x, y) {
-    id = order(x)
-    pracma::trapz(x[id],y[id])
+    if (length(x) != length(y)) stop("x and y must have equal lengths.")
+    if (length(x) < 2L) return(0)
+    # Increasing cutoffs produce descending ROC coordinates. Sort ties by
+    # TPR to preserve vertical segments when traversing the curve forwards.
+    id <- order(x, y)
+    y <- y[id]
+    sum(diff(x[id]) * (y[-1L] + y[-length(y)])) / 2
 }
 
 

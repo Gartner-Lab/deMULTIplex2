@@ -2,21 +2,24 @@
 % Please edit documentation in R/preprocess.R
 \name{revComplement}
 \alias{revComplement}
-\title{Generate Reverse Complement Sequence}
+\title{Reverse complement cell barcodes}
 \usage{
 revComplement(cells, cbLength = 16, keepFormat = FALSE)
 }
 \arguments{
-\item{cells}{A character vector of cell barcodes (may include non-barcode formatting characters)}
+\item{cells}{Character vector of cell identifiers.}
 
-\item{cbLength}{Length of cell barcode (default: 16)}
+\item{cbLength}{Positive integer barcode length (default 16).}
 
-\item{keepFormat}{Whether or not to keep non-barcode formatting characters (e.g. "AGTCAGTCAGTCAGTC-1" or "Sample#AGTCAGTCAGTCAGTC")}
+\item{keepFormat}{Keep the prefix and suffix surrounding each barcode.}
 }
 \value{
-A character vector
+A character vector of reverse-complemented barcodes.
 }
 \description{
-Takes cell barcodes formatted by Cell Ranger and/or ArchR and returns reverse complement of each cell barcode sequence.
-Depending on sequencer used, this may be needed to properly align cell barcodes.
+Find the first run of barcode bases (A, C, G, T or N) in each identifier
+and return its reverse complement.
+}
+\examples{
+revComplement(c("ATCG-1", "Sample#ATCG"), cbLength = 4, keepFormat = TRUE)
 }

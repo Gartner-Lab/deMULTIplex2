@@ -1,0 +1,21 @@
+# deMULTIplex2 1.0.2.9000
+
+## R fixes
+
+* The classifier retains the v1.0.2 model and defaults, including up to 10,000
+  cells per class per tag for each fit and up to 10 EM iterations.
+* Duplicate or blank identifiers, invalid counts and incompatible fitting
+  options now produce errors before fitting. Zero-total cells are still
+  excluded. Fit warnings identify the tag, iteration and fallback used.
+* In `df_list`, `prob0` now reports the negative score used by the E-step
+  below the fitted mean. This diagnostic correction leaves `post1`,
+  `prob_mtx` and cell assignments unchanged.
+* `readTags()` now resolves its RNA defaults, validates file layouts, and
+  stops on unequal read counts, mismatched mate IDs or short reads.
+  `alignTags()` reports exact matches correctly when correction is disabled.
+  The historical exact-distance and ambiguous-match rules are unchanged.
+* Heatmaps handle one-cell groups and absent tags. Fixed ROC cutoffs, AUC
+  ordering at tied false positive rates, benchmarking arguments, barcode
+  alignment, and small or sparse simulation and downsampling cases.
+* All exports have help pages. Examples run from a clean session and
+  `citation("deMULTIplex2")` includes the 2024 Genome Biology article.

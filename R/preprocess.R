@@ -1,37 +1,34 @@
-
-
-#' Preprocess Tag Reads
+#' Read paired tag FASTQ files
 #'
-#' Loads the FASTQ files produced by sequencing MULTIseq or MULTI-ATAC barcode libraries. \cr
-#' Read pairs are parsed to extract 10X cell barcodes, MULTI* sample tags, and UMIs, and these are assembled into a read table. \cr
-#' Read table can be optionally filtered by a set of known cell barcodes (i.e. cells identified by Cell Ranger). \cr
-#' Warning: This function is memory intensive for large FASTQ files. \cr
-#' Note: This is an updated version of MULTIseq.preprocess() from original deMULTIplex package.
+#' Extract cell barcodes, sample tags and UMIs from a single pair of FASTQ
+#' files, optionally compressed with gzip. Files are read one at a time into
+#' memory. The reads must be in the same order in both files. Read identifiers
+#' are compared without whitespace-delimited metadata or a trailing /1, /2 or /3.
 #'
-#' @param dir Path to directory containing tag FASTQ files
-#' @param name Prefix of FASTQ files for the tag library to be processed
-#' @param barcode.type Type of barcoding used: "MULTIseq", "MULTI-ATAC" or "custom", if using "custom", please specify fastq.A, fastq.B, pos.cbc, pos.sbc, pos.umi
-#' @param assay 10X Genomics single-cell assay used: "RNA", "ATAC", "Multiome"
-#' @param filter.cells Optional: a character vector of cell barcodes to filter the read table by (default: NULL)
-#' @param fastq.A Optional: provide path to FASTQ containing cell barcodes
-#' @param fastq.B Optional: provide path to FASTQ containing sample tags
-#' @param pos.cbc Optional: numeric vector specifying start & end indices of cell barcode sequence in FASTQ A
-#' @param pos.sbc Optional: numeric vector specifying start & end indices of sample tag sequence in FASTQ B
-#' @param pos.umi Optional: numeric vector specifying start & end indices of UMI sequence in FASTQ A or B (depends on barcode & assay)
+#' @param dir Directory containing the FASTQ files. Can be omitted if both
+#'   file paths are given explicitly.
+#' @param name Literal filename prefix for the library. Can be omitted if both
+#'   file paths are given explicitly.
+#' @param barcode.type One of "MULTIseq" (default), "MULTI-ATAC" or "custom".
+#'   For "custom", supply both paths and all three coordinate pairs.
+#' @param assay For "MULTIseq", use "RNA" (default, R1 and R2) or "Multiome"
+#'   (R1 and R3). For "MULTI-ATAC", use "ATAC" or "Multiome" (R2 and R3).
+#' @param filter.cells Optional character vector of cell barcodes to retain.
+#' @param fastq.A,fastq.B Explicit paths to the cell barcode and sample tag files.
+#'   If omitted, exactly one file must match each read in the directory.
+#' @param pos.cbc,pos.sbc,pos.umi For "custom", give each interval as a pair of
+#'   one-based, inclusive start and end positions. The cell barcode and UMI come
+#'   from file A and the sample tag from file B.
 #'
-#' @return Data.frame containing variables "Cell", "UMI", and "Sample"
-#'
+#' @return A data frame with character columns Cell, Sample and UMI.
+#' @seealso [alignTags()]
 #' @examples
-#' ~/Experiment2
-#' | Exp2MULTI_S3_L002_R1_001.fastq.gz
-#' | Exp2MULTI_S3_L002_R2_001.fastq.gz
-#'
-#' read_table <- readTags(dir = "~/Experiment2",
-#'                        name = "Exp2MULTI",
-#'                        barcode.type = "MULTIseq",
-#'                        assay = "RNA",
-#'                        filter.cells = exp2_cells)
-#' @importFrom stringdist stringdist
+#' a <- tempfile(fileext = ".fastq")
+#' b <- tempfile(fileext = ".fastq")
+#' writeLines(c("@read/1", "ACGTACGTACGTACGTAAAACCCCGGGG", "+", strrep("I", 28)), a)
+#' writeLines(c("@read/2", "GGAGAAGA", "+", strrep("I", 8)), b)
+#' readTags(fastq.A = a, fastq.B = b)
+#' unlink(c(a, b))
 #' @importFrom ShortRead readFastq sread
 #' @importFrom XVector subseq
 #' @export
@@ -42,148 +39,152 @@ readTags <- function(dir,
                      filter.cells = NULL,
                      fastq.A = NA, fastq.B = NA,
                      pos.cbc, pos.sbc, pos.umi) {
-
     t0 <- Sys.time()
-    #barcode.type <- match.arg(barcode.type)
-    #assay <- match.arg(assay)
+    barcode.type <- match.arg(barcode.type)
+    assay <- match.arg(assay)
+    atac <- barcode.type == "MULTI-ATAC"
 
-    if (barcode.type == "MULTIseq" & assay == "RNA") {
-        pattern.A <- "R1" # minimum 28bp read that contains cell BC and UMI
-        pattern.B <- "R2" # typically 91bp read that contains sample BC
-    } else if (barcode.type == "MULTIseq" & assay == "Multiome") {
-        pattern.A <- "R1" # minimum 28bp read that contains cell BC and UMI
-        pattern.B <- "R3" # typically 91bp read that contains sample BC
-    } else if (barcode.type == "MULTI-ATAC") {
-        pattern.A <- "R2" # minimum 16bp "index" read that contains cell BC
-        pattern.B <- "R3" # typically > 50bp read that contains sample BC and UMI
+    if (barcode.type == "MULTIseq") {
+        if (assay == "ATAC") stop("MULTIseq requires assay = 'RNA' or 'Multiome'.")
+        read.A <- "R1"
+        read.B <- if (assay == "RNA") "R2" else "R3"
+        pos.cbc <- c(1, 16)
+        pos.sbc <- c(1, 8)
+        pos.umi <- c(17, 28)
+    } else if (atac) {
+        if (assay == "RNA") stop("MULTI-ATAC requires assay = 'ATAC' or 'Multiome'.")
+        read.A <- "R2"
+        read.B <- "R3"
+        pos.cbc <- if (assay == "ATAC") c(1, 16) else c(9, 24)
+        pos.sbc <- c(1, 8)
+        pos.umi <- c(9, 16)
     } else {
-        cat("Using custom settings.")
-        #return(message("Error - barcode should be either MULTIseq or MULTI-ATAC"))
+        if (anyNA(fastq.A) || anyNA(fastq.B)) {
+            stop("Custom layouts require both fastq.A and fastq.B.")
+        }
+        if (missing(pos.cbc) || missing(pos.sbc) || missing(pos.umi)) {
+            stop("Custom layouts require pos.cbc, pos.sbc and pos.umi.")
+        }
+        positions <- list(pos.cbc = pos.cbc, pos.sbc = pos.sbc, pos.umi = pos.umi)
+        for (field in names(positions)) {
+            p <- positions[[field]]
+            if (!is.numeric(p) || length(p) != 2L || any(!is.finite(p)) ||
+                any(p != floor(p)) || p[1] < 1 || p[2] < p[1]) {
+                stop(field, " must be a pair of positive integer positions with start <= end.")
+            }
+        }
+        read.A <- read.B <- NULL
     }
 
-    # set assay = NULL in order to use custom position indices (must manually define all 3)
-    if (barcode.type == "MULTIseq" & assay %in% c("RNA","Multiome")) {
-        pos.cbc <- c(1,16)
-        pos.sbc <- c(1,8)
-        pos.umi <- c(17,28)
-    } else if (barcode.type == "MULTI-ATAC" & assay == "ATAC") {
-        pos.cbc <- c(1,16)
-        pos.sbc <- c(1,8)
-        pos.umi <- c(9,16)
-    } else if (barcode.type == "MULTI-ATAC" & assay == "Multiome") {
-        pos.cbc <- c(9,24)
-        pos.sbc <- c(1,8)
-        pos.umi <- c(9,16)
-    } else { cat("Using custom read positions") }
-
-    if (file.exists(as.character(fastq.A))) {
-        path.A <- fastq.A
-    } else {
-        path.A <- list.files(path = dir, pattern = paste(name, pattern.A, ".fastq", sep=".*"), full.names = T)
+    path.A <- resolve_fastq(fastq.A, "fastq.A", dir, name, read.A)
+    path.B <- resolve_fastq(fastq.B, "fastq.B", dir, name, read.B)
+    if (normalizePath(path.A) == normalizePath(path.B)) {
+        stop("fastq.A and fastq.B must refer to different files.")
     }
 
-    if (file.exists(as.character(fastq.B))) {
-        path.B <- fastq.B
-    } else {
-        path.B <- list.files(path = dir, pattern = paste(name, pattern.B, ".fastq", sep=".*"), full.names = T)
-    }
-
-    if (length(path.A) < 1 | length(path.B) < 1) {
-        return(message("Error - one or more FASTQ files not found"))
-    } else if (length(path.A) > 1 | length(path.B) > 1) {
-        return(message("Error - too many files with match names found"))
-    }
-
-
-    cat("### Building Read Table ###", fill = T)
-    cat("Barcode Type: ", barcode.type, sep = "", fill = T)
-    cat("10x Genomics Assay Type: ", assay, sep = "", fill = T)
-    cat("Loading first set of reads...", fill = T)
+    cat("Reading cell barcodes from", path.A, "\n")
     r <- readFastq(path.A)
-    gc(verbose = F)
-
-    if (barcode.type == "MULTI-ATAC") {
-        cat("Extracting Cell Barcodes...", fill = T)
-        read_table <- data.frame(Cell = subseq(sread(r), pos.cbc[1], pos.cbc[2]))
-    } else {
-        cat("Extracting Cell Barcodes & UMIs...", fill = T)
-        read_table <- data.frame(Cell = subseq(sread(r), pos.cbc[1], pos.cbc[2]),
-                                 UMI = subseq(sread(r), pos.umi[1], pos.umi[2]))
+    ids <- ShortRead::id(r)
+    if (!length(ids)) stop("fastq.A contains no reads.")
+    end.A <- if (atac) pos.cbc[2] else max(pos.cbc[2], pos.umi[2])
+    if (min(Biostrings::width(sread(r))) < end.A) {
+        stop("One or more reads in fastq.A are too short. Expected at least ", end.A, " bases.")
     }
+    cells <- as.character(subseq(sread(r), pos.cbc[1], pos.cbc[2]))
+    if (!atac) umi <- as.character(subseq(sread(r), pos.umi[1], pos.umi[2]))
+    # Retain only the compact IDs and extracted fields while reading the mate.
+    rm(r)
+    gc(verbose = FALSE)
 
-    cat("Finished processing first set of reads; unloading from memory", fill = T)
-    r <- NULL
-    gc(verbose = F)
-
-    cat("Loading second set of reads...", fill = T)
+    cat("Reading sample tags from", path.B, "\n")
     r <- readFastq(path.B)
-    gc(verbose = F)
-
-    if (barcode.type == "MULTI-ATAC") {
-        cat("Extracting Sample Barcodes & UMIs...", fill = T)
-        read_table$UMI <- as.character(subseq(sread(r), pos.umi[1], pos.umi[2]))
-        read_table$Sample <- as.character(subseq(sread(r), pos.sbc[1], pos.sbc[2]))
-    } else {
-        cat("Extracting Sample Barcodes...", fill = T)
-        read_table$Sample <- as.character(subseq(sread(r), pos.sbc[1], pos.sbc[2]))
+    check_fastq_pairs(ids, ShortRead::id(r))
+    end.B <- if (atac) max(pos.sbc[2], pos.umi[2]) else pos.sbc[2]
+    if (min(Biostrings::width(sread(r))) < end.B) {
+        stop("One or more reads in fastq.B are too short. Expected at least ", end.B, " bases.")
     }
-
-    cat("Finished processing second set of reads; unloading from memory", fill = T)
-    r <- NULL
-    gc(verbose = F)
-
-    cat("Finished parsing ", nrow(read_table), " read pairs", sep = "", fill = T)
-
-    if (is.null(filter.cells)) {
-        cat("Keeping all reads because filter.cells = NULL", fill = T)
-    } else if (!is.null(filter.cells)) {
-        cat("Filtering for ", length(filter.cells), " provided cell barcodes...", sep ="", fill = T)
-        ind <- which(read_table$Cell %in% filter.cells)
-        read_table <- read_table[ind, ]
+    if (atac) umi <- as.character(subseq(sread(r), pos.umi[1], pos.umi[2]))
+    tags <- as.character(subseq(sread(r), pos.sbc[1], pos.sbc[2]))
+    rm(r, ids)
+    read_table <- data.frame(Cell = cells, Sample = tags, UMI = umi, stringsAsFactors = FALSE)
+    cat("Finished parsing", nrow(read_table), "read pairs\n")
+    if (!is.null(filter.cells)) {
+        read_table <- read_table[read_table$Cell %in% filter.cells, , drop = FALSE]
     }
-
-    read_table <- read_table[,c("Cell","Sample","UMI")]
-
-    cat("Finished building read table", fill = T)
-    cat("\n")
-    cat("Finished in",
-        round(difftime(Sys.time(), t0, units = "mins")[[1]],1),
-        "minutes", sep = " ")
-    cat("\n")
-    return(read_table)
+    cat("Finished in", round(as.numeric(difftime(Sys.time(), t0, units = "mins")), 1), "minutes\n")
+    read_table
 }
 
+resolve_fastq <- function(path, field, dir, name, read) {
+    if (length(path) != 1L) stop(field, " must specify a single file.")
+    if (is.na(path)) {
+        if (missing(dir) || missing(name) || !is.character(dir) || length(dir) != 1L ||
+            !dir.exists(dir) || !is.character(name) || length(name) != 1L || is.na(name)) {
+            stop("Supply dir and name or provide ", field, " explicitly.")
+        }
+        files <- list.files(dir, pattern = "\\.fastq(\\.gz)?$")
+        files <- files[startsWith(files, name)]
+        # Look for the mate marker after the literal prefix, without matching R10 as R1.
+        files <- files[grepl(paste0(read, "[^0-9]"), substring(files, nchar(name) + 1L))]
+        if (!length(files)) stop(read, " FASTQ not found for prefix '", name, "'.")
+        if (length(files) > 1L) stop("Found multiple ", read, " FASTQs. Specify ", field, ".")
+        path <- file.path(dir, files)
+    }
+    if (!is.character(path) || !file.exists(path) || dir.exists(path)) {
+        stop(field, " must be a path to an existing FASTQ file.")
+    }
+    path
+}
 
-###############
-## alignTags ##
-###############
-#' Generate cell x tag count matrix from read table
+check_fastq_pairs <- function(a, b) {
+    if (length(a) != length(b)) {
+        stop("FASTQ files have different read counts (", length(a), " and ", length(b), ").")
+    }
+    # Convert IDs to character in bounded batches for large libraries.
+    normalize_id <- function(x) {
+        id <- sub("[[:space:]].*$", "", as.character(x))
+        sub("/[123]$", "", id)
+    }
+    batch <- 100000L
+    for (start in seq.int(1L, length(a), by = batch)) {
+        idx <- seq.int(start, min(length(a), start + batch - 1L))
+        x <- normalize_id(a[idx])
+        y <- normalize_id(b[idx])
+        mismatch <- which(!nzchar(x) | x != y)
+        if (length(mismatch)) {
+            stop("FASTQ read IDs do not match or are empty at pair ", idx[mismatch[1L]], ".")
+        }
+    }
+    invisible(NULL)
+}
+
+#' Count distinct UMIs per cell and sample tag
 #'
-#' Tally total UMI counts of each sample barcode per cell in read table to produce a tag count matrix.
-#' Updated version of MULTIseq.align() from original deMULTIplex package.
+#' Exact sequence matches take precedence. For other sequences, deMULTIplex2
+#' retains a read only if exactly one reference is at the specified Hamming
+#' distance. It deduplicates UMIs after correcting tags, separately for each
+#' cell and tag. Mapping statistics are reported before cell filtering.
 #'
-#' @param read_table Data.frame containing variables "Cell", "UMI", and "Sample" as output by readTags() function
-#' @param tag.ref Named character vector of sample tag sequences used in experiment, use data("multiseq_oligos") to check for an example.
-#' @param filter.cells Optional: a character vector of cell barcodes to filter the read table by. Redundant if already filtered with readTags() (default: NULL)
-#' @param string.dist.method Specify method for calculating string distance between reference tags and tag reads when correcting for sequencing errors. See ?stringdist for options (default: hamming)
-#' @param max.dist Specify maximum string distance allowed for correcting sequencing errors in sample tags (default: 1)
-#'
-#' @return Sparse matrix of cell x sample tag counts
-#'
+#' @param read_table A data frame with Cell, Sample and UMI columns as returned by [readTags()].
+#' @param tag.ref Character vector of unique reference sequences, named by sample.
+#'   Unnamed references are assigned names Tag1, Tag2 and so on.
+#' @param filter.cells Optional character vector of unique cell barcodes defining
+#'   the output rows and their order. Missing cells receive zero counts.
+#' @param string.dist.method The supported distance method is "hamming".
+#' @param max.dist Use 0 for exact matches only. A positive integer specifies
+#'   the exact mismatch distance for correction (default 1). For compatibility
+#'   with earlier releases, 2 checks distance 2 only after exact matching, not
+#'   distances 1 and 2.
+#' @return A sparse count matrix with one row per cell and one column per tag.
 #' @examples
-#' > head(read_table, n = 3)
-#'             Cell      UMI   Sample
-#' CTTAGGCCTGAACATA TTTCACAC TGAGACCT
-#' TCTGAGCCTAAACTGA CAAAGAGG CCACAATG
-#' TTCTAGACTGAATTGA GATACGCA TGAGACCT
-#'
 #' data("multiseq_oligos")
-#' tag_mtx <- alignTags(read_table,
-#'                      tag.ref = multiseq_oligos,
-#'                      filter.cells = exp2_cells)
-#'
-#' @importFrom data.table data.table
+#' reads <- data.frame(Cell = c("cell1", "cell1", "cell2"),
+#'                     Sample = unname(multiseq_oligos[c(1, 1, 2)]),
+#'                     UMI = c("ACGT", "ACGT", "TTAA"))
+#' alignTags(reads, multiseq_oligos[1:2])
+#' @importFrom data.table data.table .N
 #' @importFrom Matrix sparseMatrix
+#' @importFrom stringdist stringdist
 #' @export
 alignTags <- function(read_table,
                       tag.ref,
@@ -192,140 +193,108 @@ alignTags <- function(read_table,
                       max.dist = 1) {
     t0 <- Sys.time()
     string.dist.method <- match.arg(string.dist.method)
-
-    if(is.null(names(tag.ref))) {
-        # stop("tag.ref must be a named character vector. Check data('multiseq_oligos') for an example.")
-        message("Warning - tag.ref should be a named character vector. See data('multiseq_oligos') for an example.")
-        message(paste0("Setting tag names as Tag1-", length(tag.ref), sep=""))
-        names(tag.ref) <- paste("Tag", 1:length(tag.ref), sep="")
+    if (!is.data.frame(read_table) || !all(c("Cell", "Sample", "UMI") %in% names(read_table))) {
+        stop("read_table must be a data frame with Cell, Sample and UMI columns.")
     }
-
+    if (!is.numeric(max.dist) || length(max.dist) != 1L || !is.finite(max.dist) ||
+        max.dist < 0 || max.dist != floor(max.dist)) {
+        stop("max.dist must be a nonnegative integer.")
+    }
+    if (!is.character(tag.ref) || !length(tag.ref) || anyNA(tag.ref) ||
+        any(!nzchar(tag.ref)) || anyDuplicated(tag.ref)) {
+        stop("tag.ref must contain unique, nonempty reference sequences.")
+    }
+    if (is.null(names(tag.ref))) {
+        message("No tag.ref names supplied. Using Tag1 through Tag", length(tag.ref), ".")
+        names(tag.ref) <- paste0("Tag", seq_along(tag.ref))
+    } else if (anyNA(names(tag.ref)) || any(!nzchar(names(tag.ref))) || anyDuplicated(names(tag.ref))) {
+        stop("tag.ref names must be unique and nonempty.")
+    }
+    cell <- as.character(read_table$Cell)
     if (is.null(filter.cells)) {
-        cells <- unique(read_table$Cell)
-        cells <- cells[cells != paste(rep("G",16),collapse = "")]
-    } else { cells <- filter.cells }
-
-    if (max.dist > 0 ) {
-        cat(paste0("Accounting for mismatch with maximum ", string.dist.method, " distance ", max.dist), fill = T)
-        unique_tags <- unique(read_table$Sample)
-        corrected_tags<-sapply(unique_tags, function(x){
-            if(!x %in% tag.ref) {
-                x2 <- tag.ref[which(stringdist(x, tag.ref, method = string.dist.method)==max.dist)]
-                x2 <- unname(x2)
-                if(length(x2) == 1) x2 else NA
-            } else x
-        })
-
-        # Calculate error-correction stats
-        nomatch <- unique_tags[unique_tags %ni% tag.ref]
-        nomatch_corrected <- corrected_tags[nomatch]
-        nomatch_corrected <- nomatch_corrected[!is.na(nomatch_corrected)]
-
-        corrected <- sum(!is.na(nomatch_corrected[read_table$Sample]))
-        corrected_perc <- corrected/nrow(read_table)
-        corrected_perc <- round(corrected_perc * 100, 1)
-
-        read_table$Sample <- corrected_tags[read_table$Sample]
+        cells <- unique(cell)
+        cells <- cells[!is.na(cells) & nzchar(cells) & cells != strrep("G", 16)]
+    } else {
+        if (!is.character(filter.cells) || anyNA(filter.cells) ||
+            any(!nzchar(filter.cells)) || anyDuplicated(filter.cells)) {
+            stop("filter.cells must contain unique, nonempty cell barcodes.")
+        }
+        cells <- filter.cells
     }
 
-    mappable <- sum(!is.na(read_table$Sample))
-    mappable_perc <- round(mappable/nrow(read_table) * 100, 1)
+    tags <- as.character(read_table$Sample)
+    unique_tags <- unique(tags)
+    tag_index <- match(unique_tags, tag.ref)
+    read_index <- match(tags, unique_tags)
+    unmatched <- which(is.na(tag_index) & !is.na(unique_tags))
+    corrected <- 0L
+    if (max.dist > 0 && length(unmatched)) {
+        # Compare distinct sequences only. Preserve the original equality and tie rules.
+        tag_index[unmatched] <- vapply(unique_tags[unmatched], function(x) {
+            hits <- which(stringdist(x, tag.ref, method = string.dist.method) == max.dist)
+            if (length(hits) == 1L) hits else NA_integer_
+        }, integer(1), USE.NAMES = FALSE)
+        corrected <- sum(read_index %in% unmatched[!is.na(tag_index[unmatched])])
+    }
+    sample_index <- tag_index[read_index]
+    mappable <- sum(!is.na(sample_index))
+    dt <- data.table(Cell = cell, Sample = sample_index, UMI = as.character(read_table$UMI))
+    dt <- dt[stats::complete.cases(dt)]
+    cnt_dup <- unique(dt)
+    cnt_umi <- cnt_dup[, list(Freq = .N), by = c("Cell", "Sample")]
+    i <- match(cnt_umi$Cell, cells)
+    keep <- !is.na(i)
+    tag_mtx <- sparseMatrix(i = i[keep], j = cnt_umi$Sample[keep], x = cnt_umi$Freq[keep],
+                            dims = c(length(cells), length(tag.ref)),
+                            dimnames = list(cells, names(tag.ref)))
 
-    cat("Assembling tag count table from mappable reads...", fill = T)
-    dt <- data.table(read_table)
-    dt <- dt[complete.cases(dt), ]
-    cnt_dup <- dt[, list(Freq =.N), by=list(Cell,Sample,UMI)] # deduplicate UMIs (Freq not informative here)
-    cnt_umi <- cnt_dup[, list(Freq =.N), by=list(Cell,Sample)] # tally up UMIs of each Sample tag per Cell
-    cnt_umi$i <- (1:length(cells))[match(cnt_umi$Cell, cells)] # finds index of of each cell barcode in reference list
-    cnt_umi$j <- (1:length(tag.ref))[match(cnt_umi$Sample, tag.ref)] # finds index of of each sample tag in reference list
-    cnt_umi <- cnt_umi[complete.cases(cnt_umi),] # Added to account for provided cell list not in data
-    tag_mtx <- sparseMatrix(i = cnt_umi$i, j = cnt_umi$j, x = cnt_umi$Freq, dims = c(length(cells), length(tag.ref)))
-    rownames(tag_mtx) <- cells
-    colnames(tag_mtx) <- names(tag.ref)
-
-    cat("Finished in",
-        round(difftime(Sys.time(), t0, units = "secs")[[1]]),
-        "seconds", sep = " ", fill = T)
-    cat("\n")
-
-    # Report Read Mapping & Error Correction Stats
-    unique <- nrow(cnt_dup)
-    unique_perc <- round(unique/nrow(dt) * 100, 1)
-    saturation <- 100 - unique_perc
-
-    incell <- sum(cnt_umi$Freq)
-    incell_perc <- round(incell / nrow(cnt_dup) * 100, 1)
-
-    cat("Statistics:", fill = T)
-    cat("   ", mappable_perc,"% (", format(mappable, big.mark=",", scientific=FALSE), ") \t of tag reads mapped to reference tags", sep = "", fill = T)
+    # A percentage with no denominator is unavailable, including saturation.
+    percent <- function(n, total) if (total) round(100 * n / total, 1) else NA_real_
+    report <- function(n, total, label) {
+        cat("   ", percent(n, total), "% (", format(n, big.mark = ",", scientific = FALSE),
+            ") of ", label, "\n", sep = "")
+    }
+    cat("Finished in", round(as.numeric(difftime(Sys.time(), t0, units = "secs"))), "seconds\n")
+    cat("Statistics:\n")
+    report(mappable, nrow(read_table), "tag reads mapped to reference tags")
     if (max.dist > 0) {
-        cat("      ", corrected_perc,"% (", format(corrected, big.mark=",", scientific=FALSE), ") \t of tag reads mapped with error-correction by ", string.dist.method, " distance = ", max.dist, sep = "", fill = T)
-    } else cat("No tag error correction performed (max.dist = 0)")
-    cat("   ", unique_perc,"% (", format(unique, big.mark=",", scientific=FALSE), ") \t of mappable tag reads are unique", sep = "", fill = T)
-    if (!is.null(filter.cells)) {
-        cat("   ", incell_perc,"% (", format(incell, big.mark=",", scientific=FALSE), ") \t of deduplicated, mapped tag reads are associated with provided cell barcodes", sep = "", fill = T)
+        report(corrected, nrow(read_table), paste("tag reads mapped with error-correction by",
+                                                  string.dist.method, "distance =", max.dist))
+    } else {
+        cat("No tag error correction performed (max.dist = 0)\n")
     }
-    cat("\n")
-    cat("   Sequencing Saturation: ", saturation, "%", sep = "", fill = T)
-
-    return(tag_mtx)
+    report(nrow(cnt_dup), nrow(dt), "mappable tag reads are unique")
+    if (!is.null(filter.cells)) {
+        report(sum(cnt_umi$Freq[keep]), nrow(cnt_dup),
+               "deduplicated, mapped tag reads associated with provided cell barcodes")
+    }
+    cat("   Sequencing Saturation: ", 100 - percent(nrow(cnt_dup), nrow(dt)), "%\n", sep = "")
+    tag_mtx
 }
 
-
-#####################
-### revComplement ###
-#####################
-#' Generate Reverse Complement Sequence
+#' Reverse complement cell barcodes
 #'
-#' Takes cell barcodes formatted by Cell Ranger and/or ArchR and returns reverse complement of each cell barcode sequence.
-#' Depending on sequencer used, this may be needed to properly align cell barcodes.
+#' Find the first run of barcode bases (A, C, G, T or N) in each identifier
+#' and return its reverse complement.
 #'
-#' @param cells A character vector of cell barcodes (may include non-barcode formatting characters)
-#' @param cbLength Length of cell barcode (default: 16)
-#' @param keepFormat Whether or not to keep non-barcode formatting characters (e.g. "AGTCAGTCAGTCAGTC-1" or "Sample#AGTCAGTCAGTCAGTC")
-#'
-#' @return A character vector
-#'
+#' @param cells Character vector of cell identifiers.
+#' @param cbLength Positive integer barcode length (default 16).
+#' @param keepFormat Keep the prefix and suffix surrounding each barcode.
+#' @return A character vector of reverse-complemented barcodes.
+#' @examples
+#' revComplement(c("ATCG-1", "Sample#ATCG"), cbLength = 4, keepFormat = TRUE)
 #' @export
 revComplement <- function(cells,
                           cbLength = 16,
                           keepFormat = FALSE) {
-    require(Biostrings)
-    require(stringr)
-
-    pattern <- paste("[(A,G,T,C,N)]{", cbLength, "}", sep = "")
-
-    if (keepFormat) {
-        cells_tmp <- paste("x",cells,"x", sep = "")
-        format <- str_split(cells_tmp, pattern, simplify = T)
-        format <- t(apply(format, 1, function(x) {
-            tmp <- x
-            str_sub(tmp[1], 1, 1) <- ""
-            str_sub(tmp[2], -1, -1) <- ""
-            tmp
-        }))
+    if (!is.numeric(cbLength) || length(cbLength) != 1L || !is.finite(cbLength) ||
+        cbLength < 1 || cbLength != floor(cbLength)) {
+        stop("cbLength must be a positive integer.")
     }
-
-    cells <- str_extract(cells, pattern)
-
-    res <- as.character(reverseComplement(DNAStringSet(cells)))
-
-    if (keepFormat) {
-        res <- paste(format[,1], res, format[,2], sep = "")
-    }
-    return(res)
+    pattern <- paste0("[ACGTN]{", cbLength, "}")
+    barcodes <- stringr::str_extract(cells, pattern)
+    if (anyNA(barcodes)) stop("Each cell identifier must contain a barcode of length ", cbLength, ".")
+    res <- as.character(Biostrings::reverseComplement(Biostrings::DNAStringSet(barcodes)))
+    if (keepFormat) res <- stringr::str_replace(cells, pattern, res)
+    res
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

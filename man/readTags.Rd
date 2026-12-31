@@ -2,7 +2,7 @@
 % Please edit documentation in R/preprocess.R
 \name{readTags}
 \alias{readTags}
-\title{Preprocess Tag Reads}
+\title{Read paired tag FASTQ files}
 \usage{
 readTags(
   dir,
@@ -18,44 +18,44 @@ readTags(
 )
 }
 \arguments{
-\item{dir}{Path to directory containing tag FASTQ files}
+\item{dir}{Directory containing the FASTQ files. Can be omitted if both
+file paths are given explicitly.}
 
-\item{name}{Prefix of FASTQ files for the tag library to be processed}
+\item{name}{Literal filename prefix for the library. Can be omitted if both
+file paths are given explicitly.}
 
-\item{barcode.type}{Type of barcoding used: "MULTIseq", "MULTI-ATAC" or "custom", if using "custom", please specify fastq.A, fastq.B, pos.cbc, pos.sbc, pos.umi}
+\item{barcode.type}{One of "MULTIseq" (default), "MULTI-ATAC" or "custom".
+For "custom", supply both paths and all three coordinate pairs.}
 
-\item{assay}{10X Genomics single-cell assay used: "RNA", "ATAC", "Multiome"}
+\item{assay}{For "MULTIseq", use "RNA" (default, R1 and R2) or "Multiome"
+(R1 and R3). For "MULTI-ATAC", use "ATAC" or "Multiome" (R2 and R3).}
 
-\item{filter.cells}{Optional: a character vector of cell barcodes to filter the read table by (default: NULL)}
+\item{filter.cells}{Optional character vector of cell barcodes to retain.}
 
-\item{fastq.A}{Optional: provide path to FASTQ containing cell barcodes}
+\item{fastq.A, fastq.B}{Explicit paths to the cell barcode and sample tag files.
+If omitted, exactly one file must match each read in the directory.}
 
-\item{fastq.B}{Optional: provide path to FASTQ containing sample tags}
-
-\item{pos.cbc}{Optional: numeric vector specifying start & end indices of cell barcode sequence in FASTQ A}
-
-\item{pos.sbc}{Optional: numeric vector specifying start & end indices of sample tag sequence in FASTQ B}
-
-\item{pos.umi}{Optional: numeric vector specifying start & end indices of UMI sequence in FASTQ A or B (depends on barcode & assay)}
+\item{pos.cbc, pos.sbc, pos.umi}{For "custom", give each interval as a pair of
+one-based, inclusive start and end positions. The cell barcode and UMI come
+from file A and the sample tag from file B.}
 }
 \value{
-Data.frame containing variables "Cell", "UMI", and "Sample"
+A data frame with character columns Cell, Sample and UMI.
 }
 \description{
-Loads the FASTQ files produced by sequencing MULTIseq or MULTI-ATAC barcode libraries. \cr
-Read pairs are parsed to extract 10X cell barcodes, MULTI* sample tags, and UMIs, and these are assembled into a read table. \cr
-Read table can be optionally filtered by a set of known cell barcodes (i.e. cells identified by Cell Ranger). \cr
-Warning: This function is memory intensive for large FASTQ files. \cr
-Note: This is an updated version of MULTIseq.preprocess() from original deMULTIplex package.
+Extract cell barcodes, sample tags and UMIs from a single pair of FASTQ
+files, optionally compressed with gzip. Files are read one at a time into
+memory. The reads must be in the same order in both files. Read identifiers
+are compared without whitespace-delimited metadata or a trailing /1, /2 or /3.
 }
 \examples{
-~/Experiment2
-| Exp2MULTI_S3_L002_R1_001.fastq.gz
-| Exp2MULTI_S3_L002_R2_001.fastq.gz
-
-read_table <- readTags(dir = "~/Experiment2",
-                       name = "Exp2MULTI",
-                       barcode.type = "MULTIseq",
-                       assay = "RNA",
-                       filter.cells = exp2_cells)
+a <- tempfile(fileext = ".fastq")
+b <- tempfile(fileext = ".fastq")
+writeLines(c("@read/1", "ACGTACGTACGTACGTAAAACCCCGGGG", "+", strrep("I", 28)), a)
+writeLines(c("@read/2", "GGAGAAGA", "+", strrep("I", 8)), b)
+readTags(fastq.A = a, fastq.B = b)
+unlink(c(a, b))
+}
+\seealso{
+\code{\link[=alignTags]{alignTags()}}
 }
