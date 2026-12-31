@@ -28,3 +28,12 @@
 * Match distinct tag sequences in bounded batches and deduplicate corrected
   UMIs. Load the FASTQ reader when needed so matrix workflows start with
   fewer packages in memory.
+
+## Optional clustering workflow
+
+* Set `return.umap.input = TRUE` in `demultiplexTags()` to return the exact
+  cell-by-tag UMAP input in `umap_input`, or set `umap.input.path` to a new
+  RDS path to save it. Both options are off by default.
+* Use `plotTagClusters()` to color the existing embedding by supplied clusters.
+  Set `label.by = "barcode"` to label each cluster by its most frequent
+  singlet barcode. Ties and clusters without singlets get explicit labels.

@@ -23,7 +23,9 @@ demultiplexTags(
   seed = 1,
   point.size = 1,
   label.size = 3,
-  min.tag.show = 50
+  min.tag.show = 50,
+  return.umap.input = FALSE,
+  umap.input.path = NULL
 )
 }
 \arguments{
@@ -47,8 +49,8 @@ groups before quantile filtering. If a later iteration fails, the last
 successful fit is used. If the initial fit fails, the tag receives zero
 posterior probability and missing coefficients.}
 
-\item{max.cell.fit}{Robust estimation of GLM generally does not require using all cells. For large datasets,
-deMULTIplex2 downsample the positive cells and negative cells to the amount specified by this parameter to speed up processing.}
+\item{max.cell.fit}{Maximum cells sampled separately from each positive
+and negative group per fit. All retained cells are scored.}
 
 \item{min.quantile.fit}{If a cell has total tag count below this quantile, it will be excluded from fitting for robustness.}
 
@@ -73,6 +75,14 @@ deMULTIplex2 downsample the positive cells and negative cells to the amount spec
 \item{label.size}{Label size in the summary plot.}
 
 \item{min.tag.show}{Tags with positive cells below this threshold will not be labeled on the summary plot.}
+
+\item{return.umap.input}{If TRUE, include the dense cells-by-tags matrix
+passed to UMAP as \code{umap_input}. This is the selected residual matrix for
+\code{plot.umap = "residual"} or filtered counts for \code{plot.umap = "umi"}.}
+
+\item{umap.input.path}{Optionally save that matrix as an RDS file using
+a new file path. Both options require UMAP. With \code{plot.umap = "none"},
+use the existing \code{res_mtx} to cluster residuals without an embedding.}
 }
 \value{
 A list containing the assignment results.
@@ -101,4 +111,7 @@ table(res$final_assign)
 \references{
 Zhu Q, Conrad DN, Gartner ZJ (2024). deMULTIplex2: robust sample
 demultiplexing for scRNA-seq. Genome Biology 25, 37. \doi{10.1186/s13059-024-03177-y}
+}
+\seealso{
+\code{\link[=plotTagClusters]{plotTagClusters()}}
 }

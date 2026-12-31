@@ -121,6 +121,38 @@ tagCallHeatmap(tag_mtx = stoeckius_pbmc,
 ```
 <img src="inst/img/tagCallHeatmap.png" width="60%"> <br>
 
+### Cluster the UMAP input and label the clusters
+
+Use the same cells-by-tags matrix that deMULTIplex2 passed to UMAP. This
+example clusters the residuals for the bundled eight-donor PBMC dataset.
+You can substitute your own clustering method.
+
+```r
+library(deMULTIplex2)
+data(stoeckius_pbmc)
+res <- demultiplexTags(stoeckius_pbmc, return.umap.input = TRUE)
+
+set.seed(1)
+clusters <- kmeans(res$umap_input, centers = 8, nstart = 10, iter.max = 100)$cluster
+plotTagClusters(res, clusters, label.by = "barcode")
+```
+
+<img src="inst/img/pbmc-clusters.png" width="75%" alt="PBMC UMAP colored by eight k-means clusters with dominant singlet barcodes HTO_A through HTO_H">
+
+For a file export, pass `umap.input.path = "tag-input.rds"` to
+`demultiplexTags()` and load it with `readRDS("tag-input.rds")`. Use a new
+filename. The matrix contains residuals by default or raw tag counts with
+`plot.umap = "umi"`. It excludes zero-total cells and retains the cell and
+tag order. With `plot.umap = "none"`, residuals remain available in
+`res$res_mtx` without computing an embedding.
+
+For externally computed clusters, name the vector by cell barcode. The
+plot uses the existing coordinates and colors cells by cluster. Labels show
+the most frequent **singlet** barcode within each cluster, with ties and
+clusters without singlets marked explicitly. These labels leave the original
+cell assignments unchanged. Use `label.by = "cluster"` for cluster IDs or
+`"none"` to hide labels.
+
 ## Troubleshooting
 
 * Installation failed on macOS - You may need to install Xquartz (https://www.xquartz.org/) first.

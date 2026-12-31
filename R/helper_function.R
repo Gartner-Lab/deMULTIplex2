@@ -198,8 +198,8 @@ compute_umap <- function(input_data, use_dim = 50,
     if (length(use_dim) != 1L || !is.finite(use_dim) || use_dim < 1 ||
         use_dim != floor(use_dim) || ncol(input_data) < 1L)
         stop("Provide a positive integer use_dim and at least one input column.")
-    cols <- seq_len(min(use_dim, ncol(input_data)))
-    umap_proj <- uwot::umap(as.matrix(input_data[, cols, drop = FALSE]),
+    if (use_dim < ncol(input_data)) input_data <- input_data[, seq_len(use_dim), drop = FALSE]
+    umap_proj <- uwot::umap(as.matrix(input_data),
                             n_components = n_component,
                             metric = metric,
                             min_dist = min_dist,

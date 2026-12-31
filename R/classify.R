@@ -20,8 +20,8 @@
 #' groups before quantile filtering. If a later iteration fails, the last
 #' successful fit is used. If the initial fit fails, the tag receives zero
 #' posterior probability and missing coefficients.
-#' @param max.cell.fit Robust estimation of GLM generally does not require using all cells. For large datasets,
-#' deMULTIplex2 downsample the positive cells and negative cells to the amount specified by this parameter to speed up processing.
+#' @param max.cell.fit Maximum cells sampled separately from each positive
+#' and negative group per fit. All retained cells are scored.
 #' @param min.quantile.fit If a cell has total tag count below this quantile, it will be excluded from fitting for robustness.
 #' @param max.quantile.fit If a cell has total tag count above this quantile, it will be excluded from fitting for robustness.
 #' @param residual.type Report which type of residual and use which residual for computing UMAP. "`rqr`": Randomized Quantile Residual. "`pearson`": Pearson residual.
@@ -34,6 +34,13 @@
 #' @param point.size Size of point in the summary and diagnostic plots.
 #' @param label.size Label size in the summary plot.
 #' @param min.tag.show Tags with positive cells below this threshold will not be labeled on the summary plot.
+#' @param return.umap.input If TRUE, include the dense cells-by-tags matrix
+#' passed to UMAP as `umap_input`. This is the selected residual matrix for
+#' `plot.umap = "residual"` or filtered counts for `plot.umap = "umi"`.
+#' @param umap.input.path Optionally save that matrix as an RDS file using
+#' a new file path. Both options require UMAP. With `plot.umap = "none"`,
+#' use the existing `res_mtx` to cluster residuals without an embedding.
+#' @seealso [plotTagClusters()]
 #' @return A list containing the assignment results.
 #' `final_assign` is the final assignment in a single character vector.
 #' `assign_table` stores the detailed assignment result, including the assigned tag for singlets, the total positive tag count of each cell,
@@ -76,9 +83,25 @@ demultiplexTags <- function(tag_mtx,
                             seed = 1,
                             point.size = 1,
                             label.size = 3,
-                            min.tag.show = 50) {
+                            min.tag.show = 50,
+                            return.umap.input = FALSE,
+                            umap.input.path = NULL) {
     plot.umap <- match.arg(plot.umap)
     residual.type <- match.arg(residual.type)
+    if (!is.logical(return.umap.input) || length(return.umap.input) != 1L ||
+        is.na(return.umap.input)) stop("return.umap.input must be TRUE or FALSE.")
+    if (plot.umap == "none" && (return.umap.input || !is.null(umap.input.path))) {
+        stop("Set plot.umap to 'umi' or 'residual' to export its input. ",
+             "With 'none', the residual matrix is still available as res_mtx.")
+    }
+    if (!is.null(umap.input.path)) {
+        if (!is.character(umap.input.path) || length(umap.input.path) != 1L ||
+            is.na(umap.input.path) || !nzchar(umap.input.path) ||
+            !dir.exists(dirname(umap.input.path))) {
+            stop("Supply one umap.input.path in an existing directory.")
+        }
+        if (file.exists(umap.input.path)) stop("The file at umap.input.path already exists.")
+    }
     validated <- validate_tag_counts(tag_mtx)
     tag_mtx <- validated$counts
     totals <- validated$totals
@@ -164,22 +187,16 @@ demultiplexTags <- function(tag_mtx,
     final_assign <- stats::setNames(assign_table[, "final_assign"], rownames(assign_table))
 
 
-    # UMAP plotting options
-    if (plot.umap == "umi") { # Raw UMI Counts
-        umap_res <- compute_umap(tag_mtx, use_dim = ncol(tag_mtx), n_component=2, n_neighbors = umap.nn)
-    } else if (plot.umap == "residual") {
-        if (anyNA(res_mtx)) {
-            stop("Residual UMAP requires finite residuals. Check failed tag fits ",
+    umap_res <- NA
+    glist <- list()
+    if (plot.umap != "none") {
+        umap_input <- if (plot.umap == "umi") as.matrix(tag_mtx) else res_mtx
+        if (any(!is.finite(umap_input))) {
+            stop("UMAP requires finite inputs. Check failed tag fits ",
                  "or use plot.umap = 'umi' or 'none'.")
         }
-        umap_res <- compute_umap(res_mtx, use_dim = ncol(res_mtx), n_component=2, n_neighbors = umap.nn)
-    } else {
-        umap_res <-  NA
-    }
-
-    glist <- list()
-
-    if (plot.umap != "none") {
+        umap_res <- compute_umap(umap_input, use_dim = ncol(umap_input),
+                                 n_component = 2, n_neighbors = umap.nn)
         # Building the grobs can start a graphics device. Open the target first
         # so a non-interactive run does not also create an empty Rplots.pdf.
         time <- (Sys.time() %>% make.names() %>% strsplit(split = "X") %>% unlist())[2]
@@ -216,21 +233,13 @@ demultiplexTags <- function(tag_mtx,
         grid.draw(glist[[i]])
     }
 
-    return(
-        list(
-            final_assign = final_assign,
-            assign_table = assign_table,
-            umap = umap_res %>% as.matrix(),
-            res_mtx = res_mtx,
-            prob_mtx = prob_mtx,
-            coefs = coef_list,
-            df_list = df_list
-        )
-    )
+    result <- list(final_assign = final_assign, assign_table = assign_table,
+                   umap = as.matrix(umap_res), res_mtx = res_mtx,
+                   prob_mtx = prob_mtx, coefs = coef_list, df_list = df_list)
+    if (return.umap.input) result$umap_input <- umap_input
+    if (!is.null(umap.input.path)) saveRDS(umap_input, umap.input.path)
+    result
 }
-
-
-
 
 validate_tag_counts <- function(tag_mtx) {
     if (is.data.frame(tag_mtx)) tag_mtx <- as.matrix(tag_mtx)
