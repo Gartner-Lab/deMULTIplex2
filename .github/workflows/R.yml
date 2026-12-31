@@ -1,0 +1,38 @@
+name: R tests
+on:
+  push:
+    branches: [main, 'codex/r-*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.4.2'
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::devtools
+            any::testthat
+          dependencies: '"hard"'
+          needs: check
+      - name: Run release and candidate in separate libraries
+        run: |
+          mkdir "$RUNNER_TEMP/release" "$RUNNER_TEMP/old" "$RUNNER_TEMP/new"
+          git archive c1ce09e8b5784b485680cf96b90bbc12eed96907 | tar -x -C "$RUNNER_TEMP/release"
+          R CMD INSTALL -l "$RUNNER_TEMP/old" "$RUNNER_TEMP/release"
+          R CMD INSTALL -l "$RUNNER_TEMP/new" .
+          R_LIBS="$RUNNER_TEMP/old" Rscript tools/compare-release.R record "$RUNNER_TEMP/outputs"
+          R_LIBS="$RUNNER_TEMP/new" Rscript tools/compare-release.R check "$RUNNER_TEMP/outputs"
+          R_LIBS="$RUNNER_TEMP/new" Rscript -e 'testthat::test_local(load_package = "installed", stop_on_failure = TRUE)'

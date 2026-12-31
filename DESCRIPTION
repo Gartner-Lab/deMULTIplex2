@@ -27,7 +27,9 @@ Imports:
     XVector,
     devtools
 Suggests:
-    ggrastr
+    ggrastr,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
 License: CC BY 4.0
 Encoding: UTF-8
 LazyLoad: yes

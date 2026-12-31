@@ -41,3 +41,7 @@ vignettes/*.pdf
 data-raw/
 
 
+
+# Local Finder metadata and review notes
+.DS_Store
+/planning/
