@@ -29,8 +29,6 @@
 #' writeLines(c("@read/2", "GGAGAAGA", "+", strrep("I", 8)), b)
 #' readTags(fastq.A = a, fastq.B = b)
 #' unlink(c(a, b))
-#' @importFrom ShortRead readFastq sread
-#' @importFrom XVector subseq
 #' @export
 readTags <- function(dir,
                      name,
@@ -83,28 +81,28 @@ readTags <- function(dir,
     }
 
     cat("Reading cell barcodes from", path.A, "\n")
-    r <- readFastq(path.A)
+    r <- ShortRead::readFastq(path.A)
     ids <- ShortRead::id(r)
     if (!length(ids)) stop("fastq.A contains no reads.")
     end.A <- if (atac) pos.cbc[2] else max(pos.cbc[2], pos.umi[2])
-    if (min(Biostrings::width(sread(r))) < end.A) {
+    if (min(Biostrings::width(ShortRead::sread(r))) < end.A) {
         stop("One or more reads in fastq.A are too short. Expected at least ", end.A, " bases.")
     }
-    cells <- as.character(subseq(sread(r), pos.cbc[1], pos.cbc[2]))
-    if (!atac) umi <- as.character(subseq(sread(r), pos.umi[1], pos.umi[2]))
+    cells <- as.character(XVector::subseq(ShortRead::sread(r), pos.cbc[1], pos.cbc[2]))
+    if (!atac) umi <- as.character(XVector::subseq(ShortRead::sread(r), pos.umi[1], pos.umi[2]))
     # Retain only the compact IDs and extracted fields while reading the mate.
     rm(r)
     gc(verbose = FALSE)
 
     cat("Reading sample tags from", path.B, "\n")
-    r <- readFastq(path.B)
+    r <- ShortRead::readFastq(path.B)
     check_fastq_pairs(ids, ShortRead::id(r))
     end.B <- if (atac) max(pos.sbc[2], pos.umi[2]) else pos.sbc[2]
-    if (min(Biostrings::width(sread(r))) < end.B) {
+    if (min(Biostrings::width(ShortRead::sread(r))) < end.B) {
         stop("One or more reads in fastq.B are too short. Expected at least ", end.B, " bases.")
     }
-    if (atac) umi <- as.character(subseq(sread(r), pos.umi[1], pos.umi[2]))
-    tags <- as.character(subseq(sread(r), pos.sbc[1], pos.sbc[2]))
+    if (atac) umi <- as.character(XVector::subseq(ShortRead::sread(r), pos.umi[1], pos.umi[2]))
+    tags <- as.character(XVector::subseq(ShortRead::sread(r), pos.sbc[1], pos.sbc[2]))
     rm(r, ids)
     read_table <- data.frame(Cell = cells, Sample = tags, UMI = umi, stringsAsFactors = FALSE)
     cat("Finished parsing", nrow(read_table), "read pairs\n")
@@ -142,8 +140,9 @@ check_fastq_pairs <- function(a, b) {
     }
     # Convert IDs to character in bounded batches for large libraries.
     normalize_id <- function(x) {
-        id <- sub("[[:space:]].*$", "", as.character(x))
-        sub("/[123]$", "", id)
+        # Strip the optional mate suffix and FASTQ comment in one pass.
+        sub("/[123]([[:space:]].*)?$|[[:space:]].*", "", as.character(x),
+            perl = TRUE, useBytes = TRUE)
     }
     batch <- 100000L
     for (start in seq.int(1L, length(a), by = batch)) {
@@ -184,7 +183,6 @@ check_fastq_pairs <- function(a, b) {
 #' alignTags(reads, multiseq_oligos[1:2])
 #' @importFrom data.table data.table .N
 #' @importFrom Matrix sparseMatrix
-#' @importFrom stringdist stringdist
 #' @export
 alignTags <- function(read_table,
                       tag.ref,
@@ -229,12 +227,19 @@ alignTags <- function(read_table,
     unmatched <- which(is.na(tag_index) & !is.na(unique_tags))
     corrected <- 0L
     if (max.dist > 0 && length(unmatched)) {
-        # Compare distinct sequences only. Preserve the original equality and tie rules.
-        tag_index[unmatched] <- vapply(unique_tags[unmatched], function(x) {
-            hits <- which(stringdist(x, tag.ref, method = string.dist.method) == max.dist)
-            if (length(hits) == 1L) hits else NA_integer_
-        }, integer(1), USE.NAMES = FALSE)
-        corrected <- sum(read_index %in% unmatched[!is.na(tag_index[unmatched])])
+        # Limit each distance matrix to about one million comparisons. A match
+        # requires exactly one hit at max.dist, even if a closer tag exists.
+        batch <- max(1L, 1000000L %/% length(tag.ref))
+        for (start in seq.int(1L, length(unmatched), by = batch)) {
+            idx <- unmatched[seq.int(start, min(start + batch - 1L, length(unmatched)))]
+            hits <- stringdist::stringdistmatrix(unique_tags[idx], tag.ref,
+                                                method = string.dist.method) == max.dist
+            candidate <- max.col(hits, ties.method = "first")
+            candidate[rowSums(hits) != 1L] <- NA_integer_
+            tag_index[idx] <- candidate
+        }
+        counts <- tabulate(read_index, nbins = length(unique_tags))
+        corrected <- sum(counts[unmatched[!is.na(tag_index[unmatched])]])
     }
     sample_index <- tag_index[read_index]
     mappable <- sum(!is.na(sample_index))

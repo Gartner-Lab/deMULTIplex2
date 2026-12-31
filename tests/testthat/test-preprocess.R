@@ -34,6 +34,14 @@ test_that("readTags refuses unequal or out-of-order mates", {
     expect_error(capture.output(read_pair()), "short")
 })
 
+test_that("paired IDs retain internal slashes and ignore comments and mate suffixes", {
+    check <- deMULTIplex2:::check_fastq_pairs
+    expect_silent(check(c("read/1/1 extra", "b/2\tcomment", "plain"),
+                        c("read/1/2", "b/3 other", "plain 2:N:0:AC")))
+    expect_error(check("read/1x", "read/2x"), "pair 1")
+    expect_error(check("/1 extra", "/2"), "empty")
+})
+
 test_that("readTags validates paths, assays and custom coordinates", {
     d <- tempfile()
     dir.create(d)

@@ -79,7 +79,9 @@ demultiplexTags <- function(tag_mtx,
                             min.tag.show = 50) {
     plot.umap <- match.arg(plot.umap)
     residual.type <- match.arg(residual.type)
-    tag_mtx <- validate_tag_counts(tag_mtx)
+    validated <- validate_tag_counts(tag_mtx)
+    tag_mtx <- validated$counts
+    totals <- validated$totals
     if (!length(init.cos.cut) %in% c(1L, ncol(tag_mtx))) {
         stop("init.cos.cut must have length one or one value per tag.")
     }
@@ -110,64 +112,52 @@ demultiplexTags <- function(tag_mtx,
 
     set.seed(seed)
     barcodes <- colnames(tag_mtx)
-    # Calculate cosine similarity matrix
-    tag_mtx <- Matrix(as.matrix(tag_mtx), sparse = T)
-    vec_norm2 <- apply(tag_mtx, 1, function(x) norm(x, type = "2")) # for each cell, calculate its L2 norm (Euclidean distance from origin)
-    cos.umi_mtx <- tag_mtx / vec_norm2 # divide matrix by L2 norms to get cosine distances
-
-    pr_mtx <- matrix(nrow = nrow(tag_mtx), ncol = ncol(tag_mtx), data = NA)
-    rownames(pr_mtx) <- rownames(tag_mtx)
-    colnames(pr_mtx) <- colnames(tag_mtx)
-    rqr_mtx <- pr_mtx
-    prob_mtx <- pr_mtx
-
-    coef_list <- list()
-    df_list<-list()
-    for(bc in barcodes) {
-        df <- data.frame(bc.umi = tag_mtx[, bc],
-                         cos.umi = cos.umi_mtx[,bc], row.names = rownames(tag_mtx))
-        df$tt.umi <- rowSums(tag_mtx)
-
-        cat("Running EM for ", bc, sep = "", fill = T)
-        if(length(init.cos.cut) > 1) cos.cut = init.cos.cut[which(barcodes == bc)] else cos.cut = init.cos.cut
-        res <- fit.em(df,init.cos.cut = cos.cut, converge.threshold = converge.threshold, max.iter = max.iter, min.cell.fit = min.cell.fit, max.cell.fit = max.cell.fit,
-                      min.quantile.fit = min.quantile.fit, max.quantile.fit = max.quantile.fit,
-                      tag = bc)
-
-        df <- res$df
-        df_list[[bc]] <- df
-        pr_mtx[,bc] <- df$pearson_residual
-        rqr_mtx[,bc] <- df$rqr
-        prob_mtx[,bc] <- df$post1
-        coef_list[[bc]] <- res$fit0
+    # Use the released SVD-based norm. sqrt(rowSums(x^2)) can change a
+    # strict cutoff comparison for rows such as c(7, 1, 5, 11).
+    vec_norm2 <- apply(tag_mtx, 1, function(x) norm(x, type = "2"))
+    fit.rows <- fit_rows(totals, min.quantile.fit, max.quantile.fit)
+    if (length(init.cos.cut) == 1L) init.cos.cut <- rep(init.cos.cut, length(barcodes))
+    res_mtx <- prob_mtx <- matrix(NA_real_, nrow(tag_mtx), ncol(tag_mtx),
+                                  dimnames = list(rownames(tag_mtx), barcodes))
+    coef_list <- df_list <- stats::setNames(vector("list", length(barcodes)), barcodes)
+    for (j in seq_along(barcodes)) {
+        bc <- barcodes[j]
+        counts <- as.numeric(tag_mtx[, j])
+        df <- data.frame(bc.umi = counts, cos.umi = counts / vec_norm2,
+                         row.names = rownames(tag_mtx))
+        df$tt.umi <- totals
+        cat("Running EM for ", bc, sep = "", fill = TRUE)
+        res <- fit.em(df, init.cos.cut = init.cos.cut[j], converge.threshold = converge.threshold,
+                      max.iter = max.iter, min.cell.fit = min.cell.fit, max.cell.fit = max.cell.fit,
+                      fit.rows = fit.rows, tag = bc)
+        df_list[[j]] <- res$df
+        res_mtx[, j] <- if (residual.type == "pearson") res$df$pearson_residual else res$df$rqr
+        prob_mtx[, j] <- res$df$post1
+        coef_list[[j]] <- res$fit0
     }
 
-
-    # Use finite residuals for RQR output and visualization.
-    if(residual.type == "pearson") {
-        res_mtx = pr_mtx
-    } else if(residual.type == "rqr") {
-        res_mtx = rqr_mtx
-        res_mtx[is.na(res_mtx)] = 0 # Set to 0 for now
-        max.rqr = max(res_mtx[is.finite(res_mtx)]) + 1 # Best to cut inf?
-        res_mtx[res_mtx > max.rqr] = max.rqr
-        min.rqr = min(res_mtx[is.finite(res_mtx)]) - 1
-        res_mtx[res_mtx < min.rqr] = min.rqr
+    # Keep raw residuals in df_list. Cap infinite RQR values only in res_mtx.
+    if (residual.type == "rqr") {
+        res_mtx[is.na(res_mtx)] <- 0
+        limits <- range(res_mtx, finite = TRUE)
+        res_mtx[res_mtx == Inf] <- limits[2] + 1
+        res_mtx[res_mtx == -Inf] <- limits[1] - 1
     }
 
-    res_mtx <- Matrix(as.matrix(res_mtx), sparse = T)
-
-    # Assign barcodes to cells
     call_mtx <- prob_mtx > prob.cut
-    barcode_count = rowSums(call_mtx)
-    barcode_assign <- apply(call_mtx, 1, function(x) {
-        if (sum(x) == 1) colnames(call_mtx)[which(x)] else NA
-    })
+    barcode_count <- rowSums(call_mtx)
+    singlet <- barcode_count == 1
+    barcode_assign <- rep(NA, nrow(tag_mtx))
+    if (any(singlet)) {
+        # Do not consume random numbers on tied rows before UMAP.
+        selected <- max.col(call_mtx[singlet, , drop = FALSE], ties.method = "first")
+        barcode_assign[singlet] <- barcodes[selected]
+    }
 
     assign_table = data.frame(barcode_assign = barcode_assign,
                               barcode_count = barcode_count,
                               droplet_type = ifelse(barcode_count == 1, 'singlet', ifelse(barcode_count == 0, 'negative', 'multiplet')),
-                              stringsAsFactors = FALSE)
+                              row.names = rownames(tag_mtx), stringsAsFactors = FALSE)
     assign_table$final_assign <- assign_table$barcode_assign
     assign_table$final_assign[is.na(assign_table$final_assign)] <- assign_table$droplet_type[is.na(assign_table$final_assign)]
 
@@ -208,11 +198,11 @@ demultiplexTags <- function(tag_mtx,
     if (plot.diagnostics) {
         for (bc in barcodes) {
             df <- data.frame(
-                bc.umi = tag_mtx[, bc],
+                bc.umi = df_list[[bc]]$bc.umi,
                 res = res_mtx[,bc],
-                cos.umi = cos.umi_mtx[,bc],
+                cos.umi = df_list[[bc]]$cos.umi,
                 prob.pos = prob_mtx[,bc])
-            df$tt.umi <- rowSums(tag_mtx)
+            df$tt.umi <- totals
             df <- cbind(df, umap_df)
             df$barcode_count[!call_mtx[, bc]] <- NA
             panel <- plot_all_diagnostics(df, bc, point.size)
@@ -231,9 +221,7 @@ demultiplexTags <- function(tag_mtx,
             final_assign = final_assign,
             assign_table = assign_table,
             umap = umap_res %>% as.matrix(),
-            res_mtx = res_mtx %>% as.matrix(),
-            #rqr_mtx = rqr_mtx,
-            #pr_mtx = pr_mtx,
+            res_mtx = res_mtx,
             prob_mtx = prob_mtx,
             coefs = coef_list,
             df_list = df_list
@@ -268,15 +256,17 @@ validate_tag_counts <- function(tag_mtx) {
     if (!is.null(cells) && (anyNA(cells) || any(!nzchar(trimws(cells))) || anyDuplicated(cells))) {
         stop("Cell names in tag_mtx must be unique and non-empty.")
     }
-    zero <- rowSums(tag_mtx) == 0
+    totals <- unname(rowSums(tag_mtx))
+    zero <- totals == 0
     if (all(zero)) stop("All cells have zero total tag counts.")
     if (any(zero)) {
         message("Detected ", sum(zero), " cells with zero total tag counts. ",
                 "These cells will not be classified.")
         if (is.null(cells)) rownames(tag_mtx) <- as.character(seq_len(nrow(tag_mtx)))
         tag_mtx <- tag_mtx[!zero, , drop = FALSE]
+        totals <- totals[!zero]
     }
-    tag_mtx
+    list(counts = tag_mtx, totals = totals)
 }
 
 check_cutoff <- function(value, name, n = 1L) {

@@ -19,3 +19,12 @@
   alignment, and small or sparse simulation and downsampling cases.
 * All exports have help pages. Examples run from a clean session and
   `citation("deMULTIplex2")` includes the 2024 Genome Biology article.
+
+## Performance
+
+* Reuse row totals, quantile filters and final predictions. Build only the
+  requested residual matrix and avoid redundant sparse conversions. Preserve
+  both randomized residual draws and the order of class subsampling.
+* Match distinct tag sequences in bounded batches and deduplicate corrected
+  UMIs. Load the FASTQ reader when needed so matrix workflows start with
+  fewer packages in memory.
