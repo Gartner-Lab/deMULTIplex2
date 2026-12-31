@@ -2,7 +2,7 @@
 % Please edit documentation in R/preprocess.R
 \name{alignTags}
 \alias{alignTags}
-\title{Generate cell x tag count matrix from read table}
+\title{Count distinct UMIs per cell and sample tag}
 \usage{
 alignTags(
   read_table,
@@ -13,33 +13,34 @@ alignTags(
 )
 }
 \arguments{
-\item{read_table}{Data.frame containing variables "Cell", "UMI", and "Sample" as output by readTags() function}
+\item{read_table}{A data frame with Cell, Sample and UMI columns as returned by \code{\link[=readTags]{readTags()}}.}
 
-\item{tag.ref}{Named character vector of sample tag sequences used in experiment, use data("multiseq_oligos") to check for an example.}
+\item{tag.ref}{Character vector of unique reference sequences, named by sample.
+Unnamed references are assigned names Tag1, Tag2 and so on.}
 
-\item{filter.cells}{Optional: a character vector of cell barcodes to filter the read table by. Redundant if already filtered with readTags() (default: NULL)}
+\item{filter.cells}{Optional character vector of unique cell barcodes defining
+the output rows and their order. Missing cells receive zero counts.}
 
-\item{string.dist.method}{Specify method for calculating string distance between reference tags and tag reads when correcting for sequencing errors. See ?stringdist for options (default: hamming)}
+\item{string.dist.method}{The supported distance method is "hamming".}
 
-\item{max.dist}{Specify maximum string distance allowed for correcting sequencing errors in sample tags (default: 1)}
+\item{max.dist}{Use 0 for exact matches only. A positive integer specifies
+the exact mismatch distance for correction (default 1). For compatibility
+with earlier releases, 2 checks distance 2 only after exact matching, not
+distances 1 and 2.}
 }
 \value{
-Sparse matrix of cell x sample tag counts
+A sparse count matrix with one row per cell and one column per tag.
 }
 \description{
-Tally total UMI counts of each sample barcode per cell in read table to produce a tag count matrix.
-Updated version of MULTIseq.align() from original deMULTIplex package.
+Exact sequence matches take precedence. For other sequences, deMULTIplex2
+retains a read only if exactly one reference is at the specified Hamming
+distance. It deduplicates UMIs after correcting tags, separately for each
+cell and tag. Mapping statistics are reported before cell filtering.
 }
 \examples{
-> head(read_table, n = 3)
-            Cell      UMI   Sample
-CTTAGGCCTGAACATA TTTCACAC TGAGACCT
-TCTGAGCCTAAACTGA CAAAGAGG CCACAATG
-TTCTAGACTGAATTGA GATACGCA TGAGACCT
-
 data("multiseq_oligos")
-tag_mtx <- alignTags(read_table,
-                     tag.ref = multiseq_oligos,
-                     filter.cells = exp2_cells)
-
+reads <- data.frame(Cell = c("cell1", "cell1", "cell2"),
+                    Sample = unname(multiseq_oligos[c(1, 1, 2)]),
+                    UMI = c("ACGT", "ACGT", "TTAA"))
+alignTags(reads, multiseq_oligos[1:2])
 }

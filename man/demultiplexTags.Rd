@@ -27,20 +27,25 @@ demultiplexTags(
 )
 }
 \arguments{
-\item{tag_mtx}{(required) The tag UMI count matrix with each row representing a cell and each column representing a tag. Pre-filtering to remove empty droplets are recommended.}
+\item{tag_mtx}{A dense or sparse matrix or numeric data frame of raw tag UMI
+counts. Rows are cells and columns are uniquely named tags. Supply unique
+cell barcodes as row names and filter out empty droplets before fitting.
+Rows with zero total tag counts are excluded from every output.}
 
 \item{init.cos.cut}{Cosine cutoff to initialize the EM algorithm. If input is a single value, same cosine cutoff will be applied to all tags (recommended).
 If input is a vector, must be the same length as the number of tags. EM will be initialized with the specified cosine cutoff for each tag.}
 
 \item{max.iter}{Maximum number of EM iterations. For most datasets the default value should suffice.}
 
-\item{converge.threshold}{If consecutive absolute difference in the expected value of the log likelihood (Q function) is below this value, the algorithm is fully converged.
+\item{converge.threshold}{Stop if the absolute change in log likelihood is below this value.
 In practice, parameter estimation will stabilize in a few iterations even with down-sampled cells, so Q difference not reaching this threshold is generally fine.}
 
-\item{prob.cut}{Cutoff of posterior probability to determine if a cell is positive or negative with each tag. Default value (0.5) is recommended.}
+\item{prob.cut}{A tag is called positive when its posterior probability is strictly above this cutoff.}
 
-\item{min.cell.fit}{If a tag has too few positive cells, a GLM model cannot be robustly fit.
-Therefore, tags with positive cells less than this specified amount will not be processed.}
+\item{min.cell.fit}{Minimum number of cells in each of the positive and negative
+groups before quantile filtering. If a later iteration fails, the last
+successful fit is used. If the initial fit fails, the tag receives zero
+posterior probability and missing coefficients.}
 
 \item{max.cell.fit}{Robust estimation of GLM generally does not require using all cells. For large datasets,
 deMULTIplex2 downsample the positive cells and negative cells to the amount specified by this parameter to speed up processing.}
@@ -53,13 +58,13 @@ deMULTIplex2 downsample the positive cells and negative cells to the amount spec
 
 \item{plot.umap}{Compute and plot UMAP with residual ("\code{residual}"), raw umi count ("\code{umi}") or do not output UMAP summary plots ("\code{none}").}
 
-\item{plot.diagnostics}{Whether to plot diagnostic plots.}
+\item{plot.diagnostics}{Include per-tag diagnostic plots in the PDF. Requires UMAP.}
 
 \item{plot.path}{Path to output the plots.}
 
 \item{plot.name}{Text string to append to the output file name.}
 
-\item{umap.nn}{corresponds to the \code{n_neighbors} parameter in the \code{umap} function in the \code{uwot} package.}
+\item{umap.nn}{Number of neighbors for UMAP. Must be smaller than the number of retained cells.}
 
 \item{seed}{Random seed for reproducibility.}
 
@@ -77,8 +82,10 @@ and whether a cell is a singlet, a multiplet or is not tagged.
 \code{umap} is the umap coordinates.
 \code{res_mtx} is the residual matrix.
 \code{prob_mtx} is the posterior probability of each cell being positively tagged by each tag.
-\code{coefs} is the parameter estimates of the GLM models.
-\code{df_list} is a list of data frames for each tag containing stats from the final iteration of EM.
+\code{coefs} contains coefficients and dispersion of each tag's negative model.
+\code{df_list} contains per-tag statistics from the last successful iteration.
+The adjusted likelihoods \code{prob0} and \code{prob1} are the scores used in the
+E-step. The posterior probabilities are \code{post0} and \code{post1}.
 }
 \description{
 Demultiplex tag count matrix to assign each cell the most probable sample identity using the deMULTIplex2 algorithm.
@@ -86,13 +93,12 @@ deMULTIplex2 is built on a statistical model of tag read counts derived from the
 It uses generalized linear models and expectation-maximization to probabilistically infer the sample identity of each cell.
 }
 \examples{
-res <- demultiplexTags(tag_mtx,
-                       plot.path = "~/",
-                       plot.name = "test",
-                       plot.diagnostics = FALSE)
+data(stoeckius_pbmc)
+res <- demultiplexTags(stoeckius_pbmc, plot.umap = "none")
 table(res$final_assign)
 
 }
 \references{
-Qin, Z., Danny, N. C., & Zev Jordan, G. (2023). Demultiplex2: robust sample demultiplexing for scRNA-seq. bioRxiv, 2023.04.11.536275.
+Zhu Q, Conrad DN, Gartner ZJ (2024). deMULTIplex2: robust sample
+demultiplexing for scRNA-seq. Genome Biology 25, 37. \doi{10.1186/s13059-024-03177-y}
 }
