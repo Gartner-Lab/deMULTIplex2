@@ -43,6 +43,10 @@ res <- demultiplexTags(tag_mtx, # Required, the tag count matrix from your exper
 table(res$final_assign)
 ```
 
+To set different starting cutoffs for individual sample barcodes, use named
+values such as `init.cos.cut = c(HTO_B = 0.35, HTO_E = 0.6)`. Other tags
+start at 0.5. If you already have a result, [refit just one barcode](#how-do-i-refit-just-one-barcode).
+
 For 10x Genomics 3’ CellPlex Multiplexing datasets, the latest version of Seurat can grab the CMO matrix from the raw matrix folder:
 ```
 library(Seurat);library(Matrix)
@@ -153,13 +157,83 @@ clusters without singlets marked explicitly. These labels leave the original
 cell assignments unchanged. Use `label.by = "cluster"` for cluster IDs or
 `"none"` to hide labels.
 
-## Troubleshooting
+## Troubleshooting FAQ
 
-* Installation failed on macOS - You may need to install Xquartz (https://www.xquartz.org/) first.
+### How do I refit just one barcode?
 
-* `demultiplexTags` function works best when majority of empty droplets/beads are removed. Consider using the transcriptome umi count, detected gene, or total tag umi count (not recommended) to determine which barcodes are cells. For maximal cell recovery, you can slightly lower the cutoff to include some low quality cells and beads, and run deMULTIplex2 on the data to determine which are the labeled cells. In practice, we found as long as barcodes representing empty droplets/beads do not exceed 10% of the input data, deMULTIplex2 can properly fit the model and classify cells.
+If a warning names one sample tag or its diagnostic plots look unusual, first
+check the tag name and counts. A tag with no successful fit has missing
+coefficients and zero positive probabilities. If a later iteration fails,
+deMULTIplex2 keeps the last successful fit.
 
-* Fitting failed for individual tags: GLM-NB fitting sometimes may fail, in such cases, try a different `init.cos.cut` instead of default 0.5, for example: `demultiplexTags(tag_mtx, init.cos.cut = 0.1)`. 
+```r
+library(deMULTIplex2)
+data(stoeckius_pbmc)
+res <- demultiplexTags(stoeckius_pbmc, plot.umap = "none")
+
+# Use a sample tag from the columns, not a cell ID from the rows.
+colnames(res$prob_mtx)
+res$coefs[["HTO_B"]]
+summary(res$df_list[["HTO_B"]]$cos.umi)
+
+# Try a new starting cutoff for HTO_B only. Keep res for comparison.
+trial <- refitTag(res, "HTO_B", init.cos.cut = 0.35)
+trial$coefs[["HTO_B"]]
+attr(trial, "fit_settings")$init.cos.cut
+table(before = res$final_assign, after = trial$final_assign)
+sum(res$final_assign != trial$final_assign)
+
+# After reviewing the changes, keep the new result with res <- trial
+```
+
+**What does the cutoff change?** A cell starts in the positive group when
+its cosine similarity to that tag is strictly above `init.cos.cut`. Lowering
+the cutoff includes more cells in this starting group. Raising it includes
+fewer. The example value 0.35 illustrates the syntax. Choose a value after
+inspecting the data. The final probability threshold `prob.cut` stays the same.
+
+**What gets updated?** Only HTO_B is fitted again. Its probabilities,
+coefficients and diagnostics are replaced. The function updates cell calls
+across all tags, so a singlet can become a multiplet or vice versa. It
+recalculates residual limits across the matrix, refreshes residual UMAP if
+its input changed, and reuses raw-count UMAP. If you requested
+`umap_input`, the returned matrix is updated too. Rerun your own clustering
+if you want it to reflect revised residuals.
+
+**Can I compare plots?** If the original run included UMAP, use
+`trial <- refitTag(res, "HTO_B", 0.35, plot.path = ".", plot.diagnostics = TRUE)`
+for a new PDF. The refit writes no files by default. If the new cutoff
+produces no successful fit, the refit stops and the original result is
+still available.
+
+**Can I refit later?** Save the complete result with `saveRDS()` and load it
+with `readRDS()`. Results from older releases lack the saved settings and
+require one new full run. A single-tag refit reuses the original random
+state for that tag and preserves all other fits. A full rerun can change
+later tags if the new cutoff changes how many random draws the fit uses.
+
+### How do I choose cutoffs before the first run?
+
+```r
+res <- demultiplexTags(stoeckius_pbmc, plot.umap = "none",
+                       init.cos.cut = c(HTO_B = 0.35, HTO_E = 0.6))
+```
+
+Named values match exact column names in any order. Omitted tags use 0.5.
+An unnamed number applies to every tag. An unnamed vector must have one
+value per column in matrix order. Unknown, duplicate or missing names in
+a named vector are rejected.
+
+### Should I remove empty droplets first?
+
+Yes. Use transcriptome UMI counts or detected genes to identify cells when
+available. A large excess of empty droplets can distort the fitted groups.
+Rows with zero total tag counts are excluded from the results.
+
+### What if installation fails on macOS?
+
+If the error mentions X11, check whether [XQuartz](https://www.xquartz.org/)
+is installed.
 
 ## Cite deMULTIplex2
 

@@ -34,8 +34,11 @@ counts. Rows are cells and columns are uniquely named tags. Supply unique
 cell barcodes as row names and filter out empty droplets before fitting.
 Rows with zero total tag counts are excluded from every output.}
 
-\item{init.cos.cut}{Cosine cutoff to initialize the EM algorithm. If input is a single value, same cosine cutoff will be applied to all tags (recommended).
-If input is a vector, must be the same length as the number of tags. EM will be initialized with the specified cosine cutoff for each tag.}
+\item{init.cos.cut}{Initial positives have cosine similarity strictly above
+this value. Use a single unnamed value for every tag (default 0.5), an
+unnamed vector in column order, or named overrides such as
+\code{c(HTO_B = 0.35, HTO_E = 0.6)}. Unspecified tags use 0.5. Names must match
+tag columns exactly. Use \code{\link[=refitTag]{refitTag()}} to change one existing fit.}
 
 \item{max.iter}{Maximum number of EM iterations. For most datasets the default value should suffice.}
 
@@ -96,6 +99,8 @@ and whether a cell is a singlet, a multiplet or is not tagged.
 \code{df_list} contains per-tag statistics from the last successful iteration.
 The adjusted likelihoods \code{prob0} and \code{prob1} are the scores used in the
 E-step. The posterior probabilities are \code{post0} and \code{post1}.
+The \code{fit_settings} attribute stores the resolved cutoffs and fitting
+options. Save the complete result with \code{saveRDS()} for later refitting.
 }
 \description{
 Demultiplex tag count matrix to assign each cell the most probable sample identity using the deMULTIplex2 algorithm.
@@ -113,5 +118,5 @@ Zhu Q, Conrad DN, Gartner ZJ (2024). deMULTIplex2: robust sample
 demultiplexing for scRNA-seq. Genome Biology 25, 37. \doi{10.1186/s13059-024-03177-y}
 }
 \seealso{
-\code{\link[=plotTagClusters]{plotTagClusters()}}
+\code{\link[=plotTagClusters]{plotTagClusters()}}, \code{\link[=refitTag]{refitTag()}}
 }

@@ -35,6 +35,7 @@ Imports:
     tidyr,
     uwot,
     viridis,
+    withr (>= 2.5.0),
     XVector
 Suggests:
     colorspace,
