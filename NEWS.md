@@ -1,4 +1,4 @@
-# deMULTIplex2 1.0.2.9000
+# deMULTIplex2 1.1.0
 
 ## R fixes
 
@@ -47,3 +47,8 @@
   updates the calls, diagnostics and residual embedding while preserving
   every other fit. A complete result created with this version is required.
   See the troubleshooting FAQ for a worked example.
+
+# deMULTIplex2 1.0.2
+
+* If negative binomial fitting fails in a later EM iteration, keep the last
+  successful fit.

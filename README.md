@@ -5,8 +5,12 @@ by Qin Zhu, Daniel N. Conrad and Zev J. Gartner
 
 <img src="inst/img/Figure_1A.png" width="80%" alt="Fig1A"> <br>
 
-## Update log
-2024/11/6: Version 1.0.2 - On occasions where GLM-NB failed to fit for one EM iteration, the last successful fit will be used instead of returning NULL.
+## What's new in 1.1.0
+
+[Refit one barcode](#how-do-i-refit-just-one-barcode) without rerunning the other
+fits, or [export the UMAP input and plot your own clusters](#cluster-the-umap-input-and-label-the-clusters).
+The classifier keeps the same model and fitting defaults as v1.0.2.
+See the [release notes](NEWS.md) for performance improvements and bug fixes.
 
 ## Compatibility
 

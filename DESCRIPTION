@@ -1,7 +1,7 @@
 Package: deMULTIplex2
 Type: Package
 Title: Robust Sample Demultiplexing for Single-Cell RNA Sequencing
-Version: 1.0.2.9000
+Version: 1.1.0
 Date: 2026-12-31
 Authors@R: c(
     person("Qin", "Zhu", email = "qin.zhu@ucsf.edu", role = c("aut", "cre")),
@@ -11,6 +11,8 @@ Description: Infer sample identities from tag counts in multiplexed
     single-cell datasets. Negative binomial regression and expectation
     maximization model tag cross-contamination as described by
     Zhu, Conrad and Gartner (2024) <doi:10.1186/s13059-024-03177-y>.
+    The optional comparison with the original 'deMULTIplex' method
+    uses the package from <https://github.com/chris-mcginnis-ucsf/MULTI-seq>.
 URL: https://github.com/Gartner-Lab/deMULTIplex2
 BugReports: https://github.com/Gartner-Lab/deMULTIplex2/issues
 Depends:
