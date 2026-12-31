@@ -140,8 +140,9 @@ check_fastq_pairs <- function(a, b) {
     }
     # Convert IDs to character in bounded batches for large libraries.
     normalize_id <- function(x) {
-        id <- sub("[[:space:]].*$", "", as.character(x))
-        sub("/[123]$", "", id)
+        # Strip the optional mate suffix and FASTQ comment in one pass.
+        sub("/[123]([[:space:]].*)?$|[[:space:]].*", "", as.character(x),
+            perl = TRUE, useBytes = TRUE)
     }
     batch <- 100000L
     for (start in seq.int(1L, length(a), by = batch)) {
