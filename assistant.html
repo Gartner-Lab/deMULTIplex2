@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Run deMULTIplex2 with an AI assistant in R or Python, try the eight-donor example or check your own sample tags.">
+        <meta name="description" content="Use deMULTIplex2 with Codex, Claude or Gemini. Download the skill for your assistant, set up R or Python and copy a prompt.">
       
       
       
@@ -803,43 +803,74 @@
 
 
 <h1 id="run-demultiplex2-with-ai">Run deMULTIplex2 with AI<a class="headerlink" href="#run-demultiplex2-with-ai" title="Permanent link">&para;</a></h1>
-<p>Copy a prompt into your assistant to set up deMULTIplex2 or run an analysis. The optional <code>$demultiplex2</code> skill adds example scripts and guidance for both languages.</p>
-<p><a class="md-button md-button--primary" download="demultiplex2-skill-v1.0.0.zip" href="downloads/demultiplex2-skill-v1.0.0.zip">Download skill v1.0.0</a>
-<a class="md-button" download="demultiplex2-prompts-v1.0.0.txt" href="downloads/demultiplex2-prompts-v1.0.0.txt">Get all prompts</a></p>
+<p>Use <strong>Codex, Claude or Gemini</strong> to plan an analysis, run the example or interpret a fit. Download the local skill for projects with file access, or choose a chat ZIP for guidance and code examples.</p>
+<div class="ai-downloads">
+<p><a class="md-button md-button--primary" download="demultiplex2-skill-v1.1.0.zip" href="downloads/demultiplex2-skill-v1.1.0.zip">Local skill v1.1.0 ↓</a>
+<a class="md-button" download="demultiplex2-claude-v1.1.0.zip" href="downloads/demultiplex2-claude-v1.1.0.zip">Claude chat ZIP ↓</a>
+<a class="md-button" download="demultiplex2-gemini-v1.1.0.zip" href="downloads/demultiplex2-gemini-v1.1.0.zip">Gemini Apps ZIP ↓</a>
+<a class="md-button" download="demultiplex2-prompts-v1.1.0.txt" href="downloads/demultiplex2-prompts-v1.1.0.txt">All prompts ↓</a></p>
+</div>
 <h2 id="install">1. Choose what to install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<p>Use one analysis package, R or Python. You can install the skill separately in your <a href="https://developers.openai.com/codex/skills/">Codex project</a>.</p>
+<p>Choose an assistant for the optional skill. To run code locally, also choose <strong>R package</strong> or <strong>Python preview</strong>.</p>
 <div class="ai-prompts ai-install">
-<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">AI skill</label><label for="__tabbed_1_2">R package</label><label for="__tabbed_1_3">Python preview</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Codex</label><label for="__tabbed_1_2">Claude</label><label for="__tabbed_1_3">Gemini</label><label for="__tabbed_1_4">R package</label><label for="__tabbed_1_5">Python preview</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Install the deMULTIplex2 skill v1.0.0 in this project only.
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.0.0.zip
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Check SHA-256 before extracting. Stop if it differs from
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>9c57e628a71a3e8a491a8476ebf2e17a2b523959aa4d3fe7bba0eff6e1fa70ff
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Put the demultiplex2 folder in .agents/skills/ at the project root.
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Preserve any existing installation. Confirm the version and path of
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>SKILL.md. Leave packages and data unchanged.
+<p><strong>Codex project</strong> · Copy this prompt into your project. Start a request with <code>$demultiplex2</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Install the deMULTIplex2 skill v1.1.0 in this Codex project only.
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.0.zip
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>Verify the SHA-256 before extracting. Stop if it differs from
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>7ff87873313f762f0936344de4f795a65617dbd12d040006f02a5e7fba1d9994
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Put the demultiplex2 folder under .agents/skills/ at the project root.
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>Preserve any existing installation. Report the SKILL.md path and version.
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>Leave packages and data unchanged.
 </code></pre></div>
-<p><a download="demultiplex2-install-v1.0.0.txt" href="downloads/demultiplex2-install-v1.0.0.txt">Installation prompt as text</a> · Skill v1.0.0 · Updated Dec 31, 2026</p>
+<p><a download="demultiplex2-install-v1.1.0.txt" href="downloads/demultiplex2-install-v1.1.0.txt">Codex prompt as text</a> · <a href="https://developers.openai.com/codex/skills/">Codex skills</a></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Set up deMULTIplex2 for R in this project. Check the R version and
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>current installation first. Use the public GitHub release v1.1.0
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>from Gartner-Lab/deMULTIplex2 with remotes::install_github and
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>ref = &quot;v1.1.0&quot;. Resolve missing Bioconductor dependencies using
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>BiocManager. Keep existing environments intact. Load the package,
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>report its version, and check the dimensions of stoeckius_pbmc.
-<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Stop before fitting or opening my data.
+<p><strong>Claude chat</strong> · <a download="demultiplex2-claude-v1.1.0.zip" href="downloads/demultiplex2-claude-v1.1.0.zip">Download the Claude ZIP</a>. In <a href="https://claude.ai/plugins">Claude</a>, choose <strong>Plugins → Add → Upload plugin</strong> and select this ZIP. <a href="https://support.claude.com/en/articles/12512180-use-skills-in-claude">Claude’s upload guide</a></p>
+<p><strong>Claude Code</strong> · Copy this prompt into your project. Then try <code>/demultiplex2</code> followed by a request.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Install the deMULTIplex2 skill v1.1.0 in this Claude Code project only.
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.0.zip
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Verify the SHA-256 before extracting. Stop if it differs from
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>7ff87873313f762f0936344de4f795a65617dbd12d040006f02a5e7fba1d9994
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>Put the demultiplex2 folder under .claude/skills/ at the project root.
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>Preserve any existing installation. Report the SKILL.md path and version.
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>Leave packages and data unchanged.
+</code></pre></div>
+<p><a download="demultiplex2-install-claude-v1.1.0.txt" href="downloads/demultiplex2-install-claude-v1.1.0.txt">Claude Code prompt as text</a> · <a href="https://code.claude.com/docs/en/skills">Claude Code skills</a></p>
+</div>
+<div class="tabbed-block">
+<p><strong>Gemini Apps</strong> · <a download="demultiplex2-gemini-v1.1.0.zip" href="downloads/demultiplex2-gemini-v1.1.0.zip">Download the Gemini ZIP</a>. In <a href="https://gemini.google.com/">Gemini</a>, choose <strong>Customize → Skills → Create → Upload</strong> and select this ZIP. <a href="https://support.google.com/gemini/answer/17094296?hl=en">Gemini’s upload guide</a></p>
+<p><strong>Antigravity or Gemini CLI</strong> · Copy this prompt into a trusted project. Then ask for the deMULTIplex2 skill by name.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Install the deMULTIplex2 skill v1.1.0 for this project only.
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.0.zip
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>Verify the SHA-256 before extracting. Stop if it differs from
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>7ff87873313f762f0936344de4f795a65617dbd12d040006f02a5e7fba1d9994
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>Check .agents/skills/ and .gemini/skills/ for existing copies and keep them.
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>If absent, put demultiplex2 under .agents/skills/ at the project root.
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>Report the SKILL.md path and version. Leave packages and data unchanged.
+</code></pre></div>
+<p><a download="demultiplex2-install-gemini-v1.1.0.txt" href="downloads/demultiplex2-install-gemini-v1.1.0.txt">Gemini prompt as text</a> · <a href="https://antigravity.google/docs/skills/">Antigravity skills</a> · <a href="https://geminicli.com/docs/cli/using-agent-skills/">Gemini CLI skills</a></p>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Set up deMULTIplex2 for R in this project. Check the R version and
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>current installation first. Use the public GitHub release v1.1.0
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>from Gartner-Lab/deMULTIplex2 with remotes::install_github and
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>ref = &quot;v1.1.0&quot;. Resolve missing Bioconductor dependencies using
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>BiocManager. Keep existing environments intact. Load the package,
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>report its version, and check the dimensions of stoeckius_pbmc.
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>Stop before fitting or opening my data.
 </code></pre></div>
 <p><a href="start.html">R installation and example</a> · <a href="https://github.com/Gartner-Lab/deMULTIplex2/releases/tag/v1.1.0">Release v1.1.0</a></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Set up native demultiplex2 0.1.0a2 with the plots extra in an isolated
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>Python 3.10+ environment. Use my matching local wheel or a checkout
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>containing python/pyproject.toml. If neither is available, ask me for
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>the preview files. Do not substitute another package. Verify the
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>installed version and dm.load_example().shape after importing
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>demultiplex2 as dm. Stop before fitting or opening my data.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Set up native demultiplex2 0.1.0a2 with the plots extra in an isolated
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Python 3.10+ environment. Use my matching local wheel or a checkout
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>containing python/pyproject.toml. If neither is available, ask me for
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>the preview files. Do not substitute another package. Verify the
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>installed version and dm.load_example().shape after importing
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>demultiplex2 as dm. Stop before fitting or opening my data.
 </code></pre></div>
 <p>Requires the preview files. <a href="python.html">See the Python setup guide</a>.</p>
 </div>
@@ -847,61 +878,62 @@
 </div>
 </div>
 <details>
-<summary>Install manually or update an existing copy</summary>
-<p>Extract the ZIP into <code>.agents/skills/</code> in your project. Check for <code>.agents/skills/demultiplex2/SKILL.md</code>. Restart Codex if needed. Other assistants can read <code>SKILL.md</code> directly.</p>
-<p>To update, compare the installed version in <code>SKILL.md</code> with the one above. Back up local edits before replacing the complete skill folder. <a href="downloads/demultiplex2-skill-v1.0.0.zip.sha256">View the ZIP checksum</a></p>
+<summary>Manual installation and updates · v1.1.0 · Dec 31, 2026</summary>
+<p><strong>Local projects.</strong> Extract the <a href="downloads/demultiplex2-skill-v1.1.0.zip">local ZIP</a> so the path ends in <code>demultiplex2/SKILL.md</code>. Place the folder in <code>.claude/skills/</code> for Claude Code or <code>.agents/skills/</code> for Codex, Antigravity and Gemini CLI. Restart the assistant if needed. In Gemini CLI, check <code>/skills list</code>. <a href="downloads/demultiplex2-skill-v1.1.0.zip.sha256">Local ZIP checksum</a></p>
+<p><strong>Chat.</strong> Use the <a href="downloads/demultiplex2-claude-v1.1.0.zip">Claude ZIP</a> or <a href="downloads/demultiplex2-gemini-v1.1.0.zip">Gemini ZIP</a> for guidance, code examples and troubleshooting. These contain text files only. The <a href="downloads/fastq-example.zip">synthetic FASTQ example</a> is available separately. Run scripts on a computer with the analysis package installed.</p>
+<p><strong>Updates.</strong> Back up any local edits and replace the full skill folder. Keep one installed copy per assistant.</p>
 </details>
 <h2 id="prompts">2. Choose an analysis<a class="headerlink" href="#prompts" title="Permanent link">&para;</a></h2>
-<p>Try the bundled PBMC example in R or Python. Choose <strong>My data</strong> to plan without fitting, or <strong>No skill</strong> to run the R example with a standalone prompt.</p>
+<p>These prompts work across assistants. Choose <strong>My data</strong> to plan without fitting or <strong>No skill</strong> for a standalone R example.</p>
 <div class="ai-prompts ai-analysis">
 <div class="tabbed-set tabbed-alternate" data-tabs="2:6"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><input id="__tabbed_2_4" name="__tabbed_2" type="radio" /><input id="__tabbed_2_5" name="__tabbed_2" type="radio" /><input id="__tabbed_2_6" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">R</label><label for="__tabbed_2_2">Python</label><label for="__tabbed_2_3">FASTQ</label><label for="__tabbed_2_4">My data</label><label for="__tabbed_2_5">Refit one tag</label><label for="__tabbed_2_6">No skill</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>Use $demultiplex2 to run the built-in PBMC example in R in a fresh folder.
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Check cell IDs and assignment counts. Show the HTO_B diagnostic page
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>and explain how many positive cells are singlets versus multiplets.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Use the deMULTIplex2 skill to run the built-in PBMC example in R in a fresh folder.
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>Check cell IDs and assignment counts. Show the HTO_B diagnostic page
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>and explain how many positive cells are singlets versus multiplets.
 </code></pre></div>
 <p><a href="start.html">See the R example</a> · <a href="diagnostics.html">Interpret the report</a></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>Use $demultiplex2 with the native Python preview and plotting support.
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Run the included PBMC example in a new folder. Check the cell order and
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>assignment counts, show HTO_B.png and link the nine-page PDF and CSV.
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>If the preview is missing, tell me which local files you need.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Use the deMULTIplex2 skill with the native Python preview and plotting support.
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Run the included PBMC example in a new folder. Check the cell order and
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>assignment counts, show HTO_B.png and link the nine-page PDF and CSV.
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>If the preview is missing, tell me which local files you need.
 </code></pre></div>
 <p><a href="python.html">Set up Python</a> · <a href="diagnostics.html">Explore the diagnostic plots</a></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>Use $demultiplex2 to process the synthetic FASTQ example in the skill.
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>Use the installed R or Python package and work in a fresh folder.
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>Show the read count, deduplicated UMI total, matrix dimensions and
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>retained calls. Check barcode order and explain any exclusions.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Use the deMULTIplex2 skill to process the synthetic FASTQ example.
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Use the installed R or Python package and work in a fresh folder.
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>Show the read count, deduplicated UMI total, matrix dimensions and
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>retained calls. Check barcode order and explain any exclusions.
 </code></pre></div>
 <p><a href="fastq.html">Follow the FASTQ walkthrough</a> · <a href="downloads/fastq-example.zip">Get the synthetic reads</a></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Use $demultiplex2 to plan an analysis of my sample tags. Do not fit yet.
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Ask about my assay, input format, tag names, pooled libraries, cell
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>filtering and preferred language. Work from a summary only. Show me
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>how to verify raw counts, matrix orientation and cell IDs before fitting.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Use the deMULTIplex2 skill to plan an analysis of my sample tags. Do not fit yet.
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>Ask about my assay, input format, tag names, pooled libraries, cell
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>filtering and preferred language. Work from a summary only. Show me
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>how to verify raw counts, matrix orientation and cell IDs before fitting.
 </code></pre></div>
 <p><a href="counts.html">Prepare counts from a matrix, Seurat or AnnData</a></p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>Use $demultiplex2 to inspect HTO_B in the bundled PBMC example.
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Compare the baseline to a trial that refits only HTO_B with a starting
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>cosine cutoff of 0.35. Keep the original fit and final probability
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>cutoff. Check all other tags&#39; probabilities and summarize changed calls.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>Use the deMULTIplex2 skill to inspect HTO_B in the bundled PBMC example.
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>Compare the baseline to a trial that refits only HTO_B with a starting
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>cosine cutoff of 0.35. Keep the original fit and final probability
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>cutoff. Check all other tags&#39; probabilities and summarize changed calls.
 </code></pre></div>
 <p><a href="troubleshooting.html">Review the refit FAQ</a> · 0.35 is a trial value for the example.</p>
 </div>
 <div class="tabbed-block">
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>Run the eight-donor PBMC example with the installed deMULTIplex2 R
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>package. Load stoeckius_pbmc and call demultiplexTags with the default
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>model settings, plot.diagnostics = TRUE and plot.path set to a new
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>output directory. Save assign_table with cell IDs and the fit as RDS.
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>Report the package version, cell counts by droplet_type and PDF path.
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>If R or the package is missing, give me setup instructions first.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Run the eight-donor PBMC example with the installed deMULTIplex2 R
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>package. Load stoeckius_pbmc and call demultiplexTags with the default
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>model settings, plot.diagnostics = TRUE and plot.path set to a new
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>output directory. Save assign_table with cell IDs and the fit as RDS.
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>Report the package version, cell counts by droplet_type and PDF path.
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>If R or the package is missing, give me setup instructions first.
 </code></pre></div>
 <p><a href="start.html">See the R commands</a></p>
 </div>

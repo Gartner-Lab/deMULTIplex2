@@ -99,3 +99,12 @@ body {background: #fff;}
   }
   .md-typeset .ai-prompts ~ .md-typeset__scrollwrap td:first-child code {white-space: nowrap;}
 }
+
+.ai-downloads p {display: flex; flex-wrap: wrap; gap: .4rem;}
+@media screen and (max-width: 48em) {
+  .ai-downloads p {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));}
+  .ai-downloads .md-button {text-align: center; padding: .7em .15em; font-size: .7rem; margin: 0;}
+  .md-typeset .ai-install .tabbed-labels {grid-template-columns: repeat(6, minmax(0, 1fr));}
+  .md-typeset .ai-install .tabbed-labels > label {grid-column: span 2; transition: none;}
+  .md-typeset .ai-install .tabbed-labels > label:nth-child(n+4) {grid-column: span 3;}
+}

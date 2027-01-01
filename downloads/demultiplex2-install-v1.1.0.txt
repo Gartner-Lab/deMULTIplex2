@@ -1,0 +1,7 @@
+Install the deMULTIplex2 skill v1.1.0 in this Codex project only.
+Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.0.zip
+Verify the SHA-256 before extracting. Stop if it differs from
+7ff87873313f762f0936344de4f795a65617dbd12d040006f02a5e7fba1d9994
+Put the demultiplex2 folder under .agents/skills/ at the project root.
+Preserve any existing installation. Report the SKILL.md path and version.
+Leave packages and data unchanged.
