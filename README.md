@@ -17,13 +17,18 @@ or a [tag count matrix](https://gartner-lab.github.io/deMULTIplex2/counts.html).
 
 ## Native Python alpha
 
-Use deMULTIplex2 without R. The [Python guide](python/README.md) covers AnnData,
-paired FASTQ files, diagnostic reports and refitting a single tag. To try
-version `0.1.0a2` from this checkout, run the following in the repository root.
+Install [deMULTIplex2 0.1.0a2 from PyPI](https://pypi.org/project/demultiplex2/0.1.0a2/)
+with Python 3.10 or later. This command includes AnnData, UMAP and diagnostic plots.
+Python runs independently of R.
 
 ```sh
-python -m pip install "./python[anndata,plots]"
+python -m pip install "demultiplex2[anndata,plots]==0.1.0a2"
 ```
+
+For the core package alone, run `python -m pip install "demultiplex2==0.1.0a2"`.
+The [Python guide](python/README.md) covers the eight-donor example, paired FASTQ
+files, plotting and refitting one tag. It also includes installation from a
+local checkout.
 
 ## What's new in R 1.1.0
 
