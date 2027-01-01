@@ -544,6 +544,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#downstream-analysis-with-gartner-lab-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      Downstream analysis with Gartner Lab tools
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Downstream analysis with Gartner Lab tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#doubletfinder" class="md-nav__link">
+    <span class="md-ellipsis">
+      DoubletFinder
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concord" class="md-nav__link">
+    <span class="md-ellipsis">
+      CONCORD
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -784,6 +817,39 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#downstream-analysis-with-gartner-lab-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      Downstream analysis with Gartner Lab tools
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Downstream analysis with Gartner Lab tools">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#doubletfinder" class="md-nav__link">
+    <span class="md-ellipsis">
+      DoubletFinder
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#concord" class="md-nav__link">
+    <span class="md-ellipsis">
+      CONCORD
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -871,6 +937,22 @@ ties or clusters without singlets. Cluster labels leave model calls unchanged.</
 <p><img src="images/tagHist.png" width="500" alt="Tag count histograms">
 <img src="images/tagCallHeatmap.png" width="500" alt="Tag count heatmap by assignment"></p>
 <p><a href="troubleshooting.html">Compare a new fit for HTO_B →</a></p>
+<section class="lab-tools">
+<h2 id="downstream-analysis-with-gartner-lab-tools">Downstream analysis with Gartner Lab tools<a class="headerlink" href="#downstream-analysis-with-gartner-lab-tools" title="Permanent link">&para;</a></h2>
+<p>Match your deMULTIplex2 assignments to gene expression data by cell barcode within each capture.</p>
+<div class="lab-cards">
+<div>
+<h3 id="doubletfinder">DoubletFinder<a class="headerlink" href="#doubletfinder" title="Permanent link">&para;</a></h3>
+<p><strong>Screen for doublets before integration.</strong> A droplet containing a T cell and a B cell from the same sample can look like a singlet because both cells share one tag. DoubletFinder can flag these doublets in Seurat by recognizing the mixed RNA profile.</p>
+<p><a href="https://github.com/chris-mcginnis-ucsf/DoubletFinder">Try DoubletFinder in Seurat →</a> <a href="https://doi.org/10.1016/j.cels.2019.03.003">Cell Systems paper</a></p>
+</div>
+<div>
+<h3 id="concord">CONCORD<a class="headerlink" href="#concord" title="Permanent link">&para;</a></h3>
+<p><strong>Compare cell states across experiments.</strong> CONCORD learns a shared embedding that reduces technical batch effects. Use it in Python with AnnData or in R with Seurat to cluster cells and explore how cell states vary across samples.</p>
+<p><a href="https://qinzhu.github.io/Concord_documentation/">Get started with CONCORD →</a> <a href="https://doi.org/10.1038/s41587-025-02950-z">Nature Biotechnology paper</a></p>
+</div>
+</div>
+</section>
 
 
 
