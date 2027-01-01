@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "demultiplex2"
+version = "0.1.0a2"
+description = "Assign pooled single cells to samples from tag counts or paired FASTQ reads"
+keywords = ["single-cell", "demultiplexing", "cell-hashing", "MULTI-seq", "scRNA-seq"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+readme = "README.md"
+requires-python = ">=3.10"
+license = "CC-BY-4.0"
+license-files = ["LICENSE.md", "NOTICE.md"]
+authors = [
+    {name = "Qin Zhu"},
+    {name = "Daniel N. Conrad"},
+    {name = "Zev J. Gartner"},
+]
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scipy>=1.13.1"]
+
+[project.optional-dependencies]
+anndata = ["anndata>=0.10"]
+umap = ["umap-learn>=0.5", "numba>=0.59"]
+plots = ["matplotlib>=3.7", "umap-learn>=0.5", "numba>=0.59"]
+test = ["pytest>=7"]
+
+[project.urls]
+Documentation = "https://gartner-lab.github.io/deMULTIplex2/python.html"
+Homepage = "https://gartner-lab.github.io/deMULTIplex2/"
+Source = "https://github.com/Gartner-Lab/deMULTIplex2"
+Issues = "https://github.com/Gartner-Lab/deMULTIplex2/issues"
+Paper = "https://doi.org/10.1186/s13059-024-03177-y"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+demultiplex2 = ["data/*.tsv.gz", "data/*.tsv"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

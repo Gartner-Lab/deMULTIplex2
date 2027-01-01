@@ -15,7 +15,17 @@ or a [tag count matrix](https://gartner-lab.github.io/deMULTIplex2/counts.html).
 
 <img src="inst/img/Figure_1A.png" width="80%" alt="Fig1A"> <br>
 
-## What's new in 1.1.0
+## Native Python alpha
+
+Use deMULTIplex2 without R. The [Python guide](python/README.md) covers AnnData,
+paired FASTQ files, diagnostic reports and refitting a single tag. To try
+version `0.1.0a2` from this checkout, run the following in the repository root.
+
+```sh
+python -m pip install "./python[anndata,plots]"
+```
+
+## What's new in R 1.1.0
 
 [Refit one barcode](#how-do-i-refit-just-one-barcode) without rerunning the other
 fits, or [export the UMAP input and plot your own clusters](#cluster-the-umap-input-and-label-the-clusters).
