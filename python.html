@@ -624,9 +624,9 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install-the-python-alpha" class="md-nav__link">
+  <a href="#install-demultiplex2" class="md-nav__link">
     <span class="md-ellipsis">
-      Install the Python alpha
+      Install deMULTIplex2
     </span>
   </a>
   
@@ -822,9 +822,9 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install-the-python-alpha" class="md-nav__link">
+  <a href="#install-demultiplex2" class="md-nav__link">
     <span class="md-ellipsis">
-      Install the Python alpha
+      Install deMULTIplex2
     </span>
   </a>
   
@@ -931,15 +931,17 @@
 <p>Assign cells to samples from raw tag counts with the <a href="https://doi.org/10.1186/s13059-024-03177-y">deMULTIplex2 model</a>.
 The Python package runs with NumPy, SciPy and pandas. It needs no R installation.</p>
 <p><a href="https://gartner-lab.github.io/deMULTIplex2/">Documentation</a> · <a href="https://gartner-lab.github.io/deMULTIplex2/diagnostics.html">Diagnostic plots</a> · <a href="https://gartner-lab.github.io/deMULTIplex2/validation.html">R comparison</a></p>
-<h2 id="install-the-python-alpha">Install the Python alpha<a class="headerlink" href="#install-the-python-alpha" title="Permanent link">&para;</a></h2>
-<p>Use Python 3.10 or later in a fresh environment. For the PyPI alpha, pin
-the version explicitly. Choose one of the following commands.</p>
+<h2 id="install-demultiplex2">Install deMULTIplex2<a class="headerlink" href="#install-demultiplex2" title="Permanent link">&para;</a></h2>
+<p>Use Python 3.10 or later. Choose one command to install the package or
+upgrade from an earlier version.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Core package for tag counts and paired reads</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;demultiplex2==0.1.0a2&quot;</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>demultiplex2
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Include AnnData, UMAP and diagnostic plots</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;demultiplex2[anndata,plots]==0.1.0a2&quot;</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">&quot;demultiplex2[anndata,plots]&quot;</span>
 </code></pre></div>
+<p>To reproduce <a href="https://pypi.org/project/demultiplex2/0.1.0/">version 0.1.0</a>
+with all three features, run <code>python -m pip install "demultiplex2[anndata,plots]==0.1.0"</code>.</p>
 <p>To install from the <a href="https://github.com/Gartner-Lab/deMULTIplex2">GitHub repository</a>,
 run <code>python -m pip install "./python[anndata,plots]"</code> from its root directory.
 The R and Python packages have separate version numbers.</p>
