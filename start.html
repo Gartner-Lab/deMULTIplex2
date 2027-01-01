@@ -793,15 +793,14 @@ The optional <code>ggrastr</code> package helps keep point-heavy PDFs small.</p>
 </code></pre></div>
 </div>
 <div class="tabbed-block">
-<p>The native Python preview runs independently of R. Install <code>0.1.0a2</code> from
-<a href="https://github.com/Gartner-Lab/deMULTIplex2/tree/4679bb95e46e318d8bb303d3825bf0e18cd50863/python">GitHub</a> with Python 3.10 or newer and Git.
-This command includes AnnData, UMAP and diagnostic plots.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;demultiplex2[anndata,plots] @ git+https://github.com/Gartner-Lab/deMULTIplex2.git@4679bb95e46e318d8bb303d3825bf0e18cd50863#subdirectory=python&quot;</span>
+<p>The native Python package runs independently of R. In a Python 3.10+
+environment, install the <a href="https://pypi.org/project/demultiplex2/0.1.0a2/">PyPI alpha</a>
+with AnnData, UMAP and plotting support for this example.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">&#39;demultiplex2[anndata,plots]==0.1.0a2&#39;</span>
 </code></pre></div>
-<p>For classification alone, omit <code>[anndata,plots]</code>. Without Git,
-<a href="https://github.com/Gartner-Lab/deMULTIplex2/archive/4679bb95e46e318d8bb303d3825bf0e18cd50863.zip">download the source</a>,
-unzip it and run <code>python -m pip install "./python[anndata,plots]"</code> from
-the repository root.</p>
+<p>For classification alone, use <code>python -m pip install demultiplex2==0.1.0a2</code>.
+To install from a matching source checkout, run
+<code>python -m pip install './python[anndata,plots]'</code> from the repository root.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span> <span class="nn">demultiplex2</span> <span class="k">as</span> <span class="nn">dm</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">counts</span> <span class="o">=</span> <span class="n">dm</span><span class="o">.</span><span class="n">load_example</span><span class="p">()</span>

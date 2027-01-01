@@ -1,0 +1,7 @@
+Install the deMULTIplex2 skill v1.1.1 in this Claude Code project only.
+Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.1.zip
+Verify the SHA-256 before extracting. Stop if it differs from
+1913a7e4be13bb355deb47d51017753f38096c72ec6b7c07ed72a92cd89a545e
+Put the demultiplex2 folder under .claude/skills/ at the project root.
+Preserve any existing installation. Report the SKILL.md path and version.
+Leave packages and data unchanged.

@@ -1,0 +1,95 @@
+deMULTIplex2 skill v1.1.1
+
+Setup and chat downloads: https://gartner-lab.github.io/deMULTIplex2/assistant.html#install
+
+## Codex
+
+Install the deMULTIplex2 skill v1.1.1 in this Codex project only.
+Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.1.zip
+Verify the SHA-256 before extracting. Stop if it differs from
+1913a7e4be13bb355deb47d51017753f38096c72ec6b7c07ed72a92cd89a545e
+Put the demultiplex2 folder under .agents/skills/ at the project root.
+Preserve any existing installation. Report the SKILL.md path and version.
+Leave packages and data unchanged.
+
+## Claude
+
+Install the deMULTIplex2 skill v1.1.1 in this Claude Code project only.
+Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.1.zip
+Verify the SHA-256 before extracting. Stop if it differs from
+1913a7e4be13bb355deb47d51017753f38096c72ec6b7c07ed72a92cd89a545e
+Put the demultiplex2 folder under .claude/skills/ at the project root.
+Preserve any existing installation. Report the SKILL.md path and version.
+Leave packages and data unchanged.
+
+## Gemini
+
+Install the deMULTIplex2 skill v1.1.1 for this project only.
+Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.1.zip
+Verify the SHA-256 before extracting. Stop if it differs from
+1913a7e4be13bb355deb47d51017753f38096c72ec6b7c07ed72a92cd89a545e
+Check .agents/skills/ and .gemini/skills/ for existing copies and keep them.
+If absent, put demultiplex2 under .agents/skills/ at the project root.
+Report the SKILL.md path and version. Leave packages and data unchanged.
+
+## R package
+
+Set up deMULTIplex2 for R in this project. Check the R version and
+current installation first. Use the public GitHub release v1.1.0
+from Gartner-Lab/deMULTIplex2 with remotes::install_github and
+ref = "v1.1.0". Resolve missing Bioconductor dependencies using
+BiocManager. Keep existing environments intact. Load the package,
+report its version, and check the dimensions of stoeckius_pbmc.
+Stop before fitting or opening my data.
+
+## Python alpha
+
+Set up the deMULTIplex2 Python alpha in an isolated Python 3.10+
+environment with AnnData, UMAP and diagnostic plots. Run this command.
+python -m pip install 'demultiplex2[anndata,plots]==0.1.0a2'
+Verify the distribution version with importlib.metadata. Import
+demultiplex2 as dm and check that dm.load_example().shape is (15113, 8).
+Report the version and environment. Stop before fitting or opening my data.
+
+## R
+
+Use the deMULTIplex2 skill to run the built-in PBMC example in R in a fresh folder.
+Check cell IDs and assignment counts. Show the HTO_B diagnostic page
+and explain how many positive cells are singlets versus multiplets.
+
+## Python
+
+Use the deMULTIplex2 skill with the native Python alpha and plotting support.
+Run the included PBMC example in a new folder. Check the cell order and
+assignment counts, show HTO_B.png and link the nine-page PDF and CSV.
+If the package is missing, give me the PyPI setup instructions first.
+
+## FASTQ
+
+Use the deMULTIplex2 skill to process the synthetic FASTQ example.
+Use the installed R or Python package and work in a fresh folder.
+Show the read count, deduplicated UMI total, matrix dimensions and
+retained calls. Check barcode order and explain any exclusions.
+
+## My data
+
+Use the deMULTIplex2 skill to plan an analysis of my sample tags. Do not fit yet.
+Ask about my assay, input format, tag names, pooled libraries, cell
+filtering and preferred language. Work from a summary only. Show me
+how to verify raw counts, matrix orientation and cell IDs before fitting.
+
+## Refit one tag
+
+Use the deMULTIplex2 skill to inspect HTO_B in the bundled PBMC example.
+Compare the baseline to a trial that refits only HTO_B with a starting
+cosine cutoff of 0.35. Keep the original fit and final probability
+cutoff. Check all other tags' probabilities and summarize changed calls.
+
+## No skill
+
+Run the eight-donor PBMC example with the installed deMULTIplex2 R
+package. Load stoeckius_pbmc and call demultiplexTags with the default
+model settings, plot.diagnostics = TRUE and plot.path set to a new
+output directory. Save assign_table with cell IDs and the fit as RDS.
+Report the package version, cell counts by droplet_type and PDF path.
+If R or the package is missing, give me setup instructions first.
