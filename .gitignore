@@ -45,3 +45,14 @@ data-raw/
 # Local Finder metadata and review notes
 .DS_Store
 /planning/
+
+# Python build and test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.egg-info/
+/python/build/
+/python/dist/
+/python/.coverage
