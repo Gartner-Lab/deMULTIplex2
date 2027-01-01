@@ -5,18 +5,21 @@ The Python package runs with NumPy, SciPy and pandas. It needs no R installation
 
 [Documentation](https://gartner-lab.github.io/deMULTIplex2/) · [Diagnostic plots](https://gartner-lab.github.io/deMULTIplex2/diagnostics.html) · [R comparison](https://gartner-lab.github.io/deMULTIplex2/validation.html)
 
-### Install the Python alpha
+### Install deMULTIplex2
 
-Use Python 3.10 or later in a fresh environment. For the PyPI alpha, pin
-the version explicitly. Choose one of the following commands.
+Use Python 3.10 or later. Choose one command to install the package or
+upgrade from an earlier version.
 
 ```sh
 # Core package for tag counts and paired reads
-python -m pip install "demultiplex2==0.1.0a2"
+python -m pip install --upgrade demultiplex2
 
 # Include AnnData, UMAP and diagnostic plots
-python -m pip install "demultiplex2[anndata,plots]==0.1.0a2"
+python -m pip install --upgrade "demultiplex2[anndata,plots]"
 ```
+
+To reproduce [version 0.1.0](https://pypi.org/project/demultiplex2/0.1.0/)
+with all three features, run `python -m pip install "demultiplex2[anndata,plots]==0.1.0"`.
 
 To install from the [GitHub repository](https://github.com/Gartner-Lab/deMULTIplex2),
 run `python -m pip install "./python[anndata,plots]"` from its root directory.

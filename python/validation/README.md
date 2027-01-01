@@ -40,6 +40,9 @@ the strict cosine boundary, early stopping, failure recovery and refitting.
 
 ## Local results
 
+Version 0.1.0 uses the same Python implementation and bundled data as
+0.1.0a2. Only the release metadata and documentation changed.
+
 All six comparisons passed with the installed 0.1.0a2 wheel on Python 3.10
 (NumPy 1.24.4, pandas 2.0.3, SciPy 1.13.1) and Python 3.12 (NumPy 2.5.5,
 pandas 3.1.2, SciPy 1.18.1). All 59 random-state comparisons matched in
