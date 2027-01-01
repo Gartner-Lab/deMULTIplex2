@@ -624,6 +624,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-the-python-alpha" class="md-nav__link">
+    <span class="md-ellipsis">
+      Install the Python alpha
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#try-eight-sample-tags" class="md-nav__link">
     <span class="md-ellipsis">
       Try eight sample tags
@@ -813,6 +822,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#install-the-python-alpha" class="md-nav__link">
+    <span class="md-ellipsis">
+      Install the Python alpha
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#try-eight-sample-tags" class="md-nav__link">
     <span class="md-ellipsis">
       Try eight sample tags
@@ -912,13 +930,17 @@
 <h1 id="demultiplex2-for-python">deMULTIplex2 for Python<a class="headerlink" href="#demultiplex2-for-python" title="Permanent link">&para;</a></h1>
 <p>Assign cells to samples from raw tag counts with the <a href="https://doi.org/10.1186/s13059-024-03177-y">deMULTIplex2 model</a>.
 The Python package runs with NumPy, SciPy and pandas. It needs no R installation.</p>
-<p><strong>Python preview · 0.1.0a2</strong></p>
-<p>These instructions require the preview source or a matching wheel. The public R release is available from the <a href="https://gartner-lab.github.io/deMULTIplex2/start.html">deMULTIplex2 website</a>.</p>
-<p>From the repository root, install into a Python 3.10+ environment.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>./python
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># For AnnData, UMAP and diagnostic figures</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">&#39;./python[anndata,plots]&#39;</span>
+<p><a href="https://gartner-lab.github.io/deMULTIplex2/">Documentation</a> · <a href="https://gartner-lab.github.io/deMULTIplex2/diagnostics.html">Diagnostic plots</a> · <a href="https://gartner-lab.github.io/deMULTIplex2/validation.html">R comparison</a></p>
+<h2 id="install-the-python-alpha">Install the Python alpha<a class="headerlink" href="#install-the-python-alpha" title="Permanent link">&para;</a></h2>
+<p>The native Python preview runs independently of R. Install <code>0.1.0a2</code> from
+<a href="https://github.com/Gartner-Lab/deMULTIplex2/tree/4679bb95e46e318d8bb303d3825bf0e18cd50863/python">GitHub</a> with Python 3.10 or newer and Git.
+This command includes AnnData, UMAP and diagnostic plots.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;demultiplex2[anndata,plots] @ git+https://github.com/Gartner-Lab/deMULTIplex2.git@4679bb95e46e318d8bb303d3825bf0e18cd50863#subdirectory=python&quot;</span>
 </code></pre></div>
+<p>For classification alone, omit <code>[anndata,plots]</code>. Without Git,
+<a href="https://github.com/Gartner-Lab/deMULTIplex2/archive/4679bb95e46e318d8bb303d3825bf0e18cd50863.zip">download the source</a>,
+unzip it and run <code>python -m pip install "./python[anndata,plots]"</code> from
+the repository root.</p>
 <h2 id="try-eight-sample-tags">Try eight sample tags<a class="headerlink" href="#try-eight-sample-tags" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span> <span class="nn">demultiplex2</span> <span class="k">as</span> <span class="nn">dm</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
