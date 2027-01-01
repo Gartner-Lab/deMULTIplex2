@@ -1,12 +1,15 @@
 <img src="inst/img/Logo.gif" width="50%"> <br>
 by Qin Zhu, Daniel N. Conrad and Zev J. Gartner
 
-**[Documentation website](https://gartner-lab.github.io/deMULTIplex2/)** · [Quick start](https://gartner-lab.github.io/deMULTIplex2/start.html) · [Run with AI](https://gartner-lab.github.io/deMULTIplex2/assistant.html) · [Diagnostics](https://gartner-lab.github.io/deMULTIplex2/diagnostics.html) · [Troubleshooting](https://gartner-lab.github.io/deMULTIplex2/troubleshooting.html)
+## [Start here → Documentation website](https://gartner-lab.github.io/deMULTIplex2/)
 
-Start with [paired FASTQ files](https://gartner-lab.github.io/deMULTIplex2/fastq.html)
+New to deMULTIplex2? **We recommend starting on the website** with the
+[eight-donor quick start](https://gartner-lab.github.io/deMULTIplex2/start.html).
+To analyze your own data, choose
+[paired FASTQ files](https://gartner-lab.github.io/deMULTIplex2/fastq.html)
 or a [tag count matrix](https://gartner-lab.github.io/deMULTIplex2/counts.html).
-For help from an AI assistant, [copy a setup prompt](https://gartner-lab.github.io/deMULTIplex2/assistant.html#install)
-for the optional skill, R package or Python preview.
+
+[Run with AI](https://gartner-lab.github.io/deMULTIplex2/assistant.html) · [Interpret diagnostic plots](https://gartner-lab.github.io/deMULTIplex2/diagnostics.html) · [Troubleshooting](https://gartner-lab.github.io/deMULTIplex2/troubleshooting.html)
 
 **deMULTIplex2** is a mechanism-guided classification algorithm for multiplexed scRNA-seq data that successfully recovers many more cells across a spectrum of challenging datasets compared to existing methods. deMULTIplex2 is built on a statistical model of tag read counts derived from the physical mechanism of tag cross-contamination. Using generalized linear models and expectation-maximization, deMULTIplex2 probabilistically infers the sample identity of each cell and classifies singlets with high accuracy. 
 
