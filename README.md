@@ -9,7 +9,7 @@ To analyze your own data, choose
 [paired FASTQ files](https://gartner-lab.github.io/deMULTIplex2/fastq.html)
 or a [tag count matrix](https://gartner-lab.github.io/deMULTIplex2/counts.html).
 
-[Run with AI](https://gartner-lab.github.io/deMULTIplex2/assistant.html) · [Interpret diagnostic plots](https://gartner-lab.github.io/deMULTIplex2/diagnostics.html) · [Troubleshooting](https://gartner-lab.github.io/deMULTIplex2/troubleshooting.html)
+[Run with AI](https://gartner-lab.github.io/deMULTIplex2/assistant.html) · [Interpret diagnostic plots](https://gartner-lab.github.io/deMULTIplex2/diagnostics.html) · [Troubleshooting](https://gartner-lab.github.io/deMULTIplex2/troubleshooting.html) · [DoubletFinder and CONCORD](#downstream-analysis-with-gartner-lab-tools)
 
 **deMULTIplex2** is a mechanism-guided classification algorithm for multiplexed scRNA-seq data that successfully recovers many more cells across a spectrum of challenging datasets compared to existing methods. deMULTIplex2 is built on a statistical model of tag read counts derived from the physical mechanism of tag cross-contamination. Using generalized linear models and expectation-maximization, deMULTIplex2 probabilistically infers the sample identity of each cell and classifies singlets with high accuracy. 
 
@@ -170,6 +170,22 @@ the most frequent **singlet** barcode within each cluster, with ties and
 clusters without singlets marked explicitly. These labels leave the original
 cell assignments unchanged. Use `label.by = "cluster"` for cluster IDs or
 `"none"` to hide labels.
+
+## Downstream analysis with Gartner Lab tools
+
+Match your deMULTIplex2 assignments to gene expression data by cell barcode within each capture.
+
+### DoubletFinder
+
+**Screen for doublets before integration.** A droplet containing a T cell and a B cell from the same sample can look like a singlet because both cells share one tag. DoubletFinder can flag these doublets in Seurat by recognizing the mixed RNA profile.
+
+[Try DoubletFinder in Seurat →](https://github.com/chris-mcginnis-ucsf/DoubletFinder) · [Cell Systems paper](https://doi.org/10.1016/j.cels.2019.03.003)
+
+### CONCORD
+
+**Compare cell states across experiments.** CONCORD learns a shared embedding that reduces technical batch effects. Use it in Python with AnnData or in R with Seurat to cluster cells and explore how cell states vary across samples.
+
+[Get started with CONCORD →](https://qinzhu.github.io/Concord_documentation/) · [Nature Biotechnology paper](https://doi.org/10.1038/s41587-025-02950-z)
 
 ## Troubleshooting FAQ
 
