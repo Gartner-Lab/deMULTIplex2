@@ -1,0 +1,7 @@
+Install the deMULTIplex2 skill v1.0.0 in this project only.
+Download https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.0.0.zip
+Check SHA-256 before extracting. Stop if it differs from
+9c57e628a71a3e8a491a8476ebf2e17a2b523959aa4d3fe7bba0eff6e1fa70ff
+Put the demultiplex2 folder in .agents/skills/ at the project root.
+Preserve any existing installation. Confirm the version and path of
+SKILL.md. Leave packages and data unchanged.

@@ -1,0 +1,57 @@
+deMULTIplex2
+============
+
+Qin Zhu, Daniel N. Conrad and Zev J. Gartner
+https://github.com/Gartner-Lab/deMULTIplex2
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+NEWS.md describes changes to the software. The following credits identify
+the sources of incorporated material and distinguish external dependencies.
+
+Read processing and alignment
+-----------------------------
+
+readTags() and alignTags() grew out of MULTIseq.preProcess() and
+MULTIseq.align() by Chris McGinnis in deMULTIplex. The original package
+declares "CC-0" in DESCRIPTION. The deMULTIplex2 authors changed read
+handling, input checks, matching and count matrix construction.
+https://github.com/chris-mcginnis-ucsf/MULTI-seq
+
+Example data
+------------
+
+Both data files are unchanged from Zhu, Conrad and Gartner (2023),
+deMULTIplex2 1.0.1, archived under CC BY 4.0, doi:10.5281/zenodo.8429613.
+
+* stoeckius_pbmc.RData. Stoeckius et al. (2018), Cell Hashing,
+  doi:10.1186/s13059-018-1603-1, GEO GSE108313. The deMULTIplex2
+  authors transposed the Seurat vignette hashtag counts and retained
+  barcodes shared with RNA counts and Vireo results. The cell IDs in
+  tests/testthat/fixtures/pbmc-v1.0.2.tsv come from this matrix.
+  https://satijalab.org/seurat/articles/hashing_vignette
+
+* multiseq_oligos.RData. McGinnis, Patterson et al. (2019), MULTI-seq,
+  doi:10.1038/s41592-019-0433-8. The well names and sample indices
+  come from MULTI-seq_oligos_Nov2019.xlsx, preserved in the original
+  deMULTIplex2 repository at commit eaf2ed58be24dd20583dbca4e0d3cdd0265514ca.
+
+Methods and software credits
+----------------------------
+
+Randomized quantile residuals follow Dunn and Smyth (1996),
+doi:10.2307/1390802. Earlier releases included adaptations of Gordon
+Smyth's qres.pois() and qres.nbinom() from statmod. As of 1.1.1 the
+package calls statmod::qres.nbinom() directly. The statmod source is
+distributed separately under GPL-2 or GPL-3.
+https://CRAN.R-project.org/package=statmod
+
+An earlier downsampling function was based on Zhun Miao's countsSampling()
+in scRecover. The current implementation samples positions and maps them
+to cumulative counts.
+
+The hue palette now uses equal angular spacing in HCL.
+For the historical palette example see John Colby (2011), "Emulate ggplot2
+default color palette", Stack Overflow, CC BY-SA 3.0.
+https://stackoverflow.com/questions/8197559/emulate-ggplot2-default-color-palette
+https://creativecommons.org/licenses/by-sa/3.0/
