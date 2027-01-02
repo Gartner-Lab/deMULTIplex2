@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use deMULTIplex2 with Codex, Claude or Gemini. Download the skill for your assistant, set up R or Python and copy a prompt.">
+        <meta name="description" content="Build one prompt for Codex, Claude Code or Gemini CLI to set up deMULTIplex2, inspect tag counts or paired FASTQ files, run the demo or demultiplex in R or Python.">
       
       
       
@@ -455,27 +455,42 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#plan-in-chat" class="md-nav__link">
     <span class="md-ellipsis">
-      1. Choose what to install
+      Plan in chat
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#prompts" class="md-nav__link">
+  <a href="#get-the-skill" class="md-nav__link">
     <span class="md-ellipsis">
-      2. Choose an analysis
+      Get the skill
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Get the skill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#manual-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      Manual setup
     </span>
   </a>
   
 </li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
-  <a href="#results" class="md-nav__link">
+  <a href="#check-the-demo" class="md-nav__link">
     <span class="md-ellipsis">
-      Check the example results
+      Check the demo
     </span>
   </a>
   
@@ -739,7 +754,7 @@
               
                 
               
-              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" hidden>
                 <div class="md-sidebar__scrollwrap">
                   <div class="md-sidebar__inner">
                     
@@ -758,27 +773,42 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#install" class="md-nav__link">
+  <a href="#plan-in-chat" class="md-nav__link">
     <span class="md-ellipsis">
-      1. Choose what to install
+      Plan in chat
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#prompts" class="md-nav__link">
+  <a href="#get-the-skill" class="md-nav__link">
     <span class="md-ellipsis">
-      2. Choose an analysis
+      Get the skill
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Get the skill">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#manual-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      Manual setup
     </span>
   </a>
   
 </li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
         <li class="md-nav__item">
-  <a href="#results" class="md-nav__link">
+  <a href="#check-the-demo" class="md-nav__link">
     <span class="md-ellipsis">
-      Check the example results
+      Check the demo
     </span>
   </a>
   
@@ -802,16 +832,133 @@
 
 
 
-<h1 id="run-demultiplex2-with-ai">Run deMULTIplex2 with AI<a class="headerlink" href="#run-demultiplex2-with-ai" title="Permanent link">&para;</a></h1>
-<p>Use <strong>Codex, Claude or Gemini</strong> to plan an analysis, run the example or interpret a fit. Download the local skill for projects with file access, or choose a chat ZIP for guidance and code examples.</p>
-<div class="ai-downloads">
-<p><a class="md-button md-button--primary" download="demultiplex2-skill-v1.1.2.zip" href="downloads/demultiplex2-skill-v1.1.2.zip">Local skill v1.1.2 ↓</a>
-<a class="md-button" download="demultiplex2-claude-v1.1.2.zip" href="downloads/demultiplex2-claude-v1.1.2.zip">Claude chat ZIP ↓</a>
-<a class="md-button" download="demultiplex2-gemini-v1.1.2.zip" href="downloads/demultiplex2-gemini-v1.1.2.zip">Gemini Apps ZIP ↓</a>
-<a class="md-button" download="demultiplex2-prompts-v1.1.2.txt" href="downloads/demultiplex2-prompts-v1.1.2.txt">All prompts ↓</a></p>
+<h1 id="run-demultiplex2-with-ai">Run deMULTIplex2 <span class="ai-accent">with AI</span><a class="headerlink" href="#run-demultiplex2-with-ai" title="Permanent link">&para;</a></h1>
+<div class="ai-intro">
+<p>Choose a task and copy one prompt. Your coding assistant sets up deMULTIplex2 in R or Python. <a href="#chat">Using a chat app?</a></p>
 </div>
-<h2 id="install">1. Choose what to install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<p>Choose an assistant for the optional skill. To run code locally, also choose <strong>R package</strong> or <strong>Python package</strong>.</p>
+<div class="ai-builder" id="prompts">
+  <div id="options" hidden>
+    <h2><span>01</span> Choose a task</h2>
+    <fieldset class="ai-tasks" aria-describedby="task-hint">
+      <legend>What should the assistant do?</legend>
+      <label><input type="radio" name="task" value="inspect" checked><span>Inspect my data</span></label>
+      <label><input type="radio" name="task" value="analyze"><span>Demultiplex</span></label>
+      <label id="demo"><input type="radio" name="task" value="demo"><span>Try a demo</span></label>
+    </fieldset>
+    <p class="ai-hint" id="task-hint" aria-live="polite">Check your data and suggest next steps without fitting.</p>
+    <div class="ai-pair">
+      <label>Assistant
+        <select id="client">
+          <option value="auto">Auto-detect</option>
+          <option value="codex">Codex</option>
+          <option value="claude">Claude Code</option>
+          <option value="gemini">Gemini CLI</option>
+          <option value="antigravity">Antigravity</option>
+          <option value="session">This session only</option>
+        </select>
+      </label>
+      <label>Workflow
+        <select id="workflow">
+          <option value="auto">From my file</option>
+          <option value="r">R / Seurat</option>
+          <option value="py">Python / AnnData</option>
+        </select>
+      </label>
+    </div>
+    <div id="dataset">
+      <label>Input
+        <select id="input-type">
+          <option value="counts">Tag counts, Seurat or AnnData</option>
+          <option value="fastq">Paired FASTQ files</option>
+        </select>
+      </label>
+      <div id="counts-input">
+        <label>Local file path <span>Optional</span>
+          <input id="path" type="text" placeholder="tags.csv, sample.rds or cells.h5ad" autocomplete="off" spellcheck="false" aria-describedby="path-help">
+        </label>
+      </div>
+      <div class="ai-pair" id="reads-input" hidden>
+        <label>Read A <span>Optional</span>
+          <input id="read-a" type="text" placeholder="sample_R1.fastq.gz" autocomplete="off" spellcheck="false" aria-describedby="path-help">
+        </label>
+        <label>Read B <span>Optional</span>
+          <input id="read-b" type="text" placeholder="sample_R2.fastq.gz" autocomplete="off" spellcheck="false" aria-describedby="path-help">
+        </label>
+      </div>
+      <p class="ai-hint" id="path-help">Paths appear in the prompt. Leave blank to share later. No files are uploaded here.</p>
+    </div>
+    <div id="examples" hidden>
+      <label>Example
+        <select id="demo-type" aria-describedby="demo-hint">
+          <option value="pbmc">Eight donors · PBMC tag counts</option>
+          <option value="fastq">Synthetic paired FASTQ files</option>
+          <option value="refit">Refit one tag · HTO_B</option>
+        </select>
+      </label>
+      <p class="ai-hint" id="demo-hint"></p>
+    </div>
+  </div>
+  <div class="ai-preview">
+    <div class="ai-toolbar">
+      <h2><span>02</span> Paste into your assistant</h2>
+      <button type="button" id="copy-prompt" class="ai-copy" data-prompt="setup-prompt" hidden>Copy prompt</button>
+    </div>
+    <span id="copy-status" role="status"></span>
+    <div id="setup-prompt" class="ai-text" tabindex="0">Download the deMULTIplex2 skill v1.1.2 from
+<span class="ai-url">https://gartner-lab.github.io/deMULTIplex2/downloads/demultiplex2-skill-v1.1.2.zip</span>
+Before extracting, verify the SHA-256. Stop if it differs from
+<span class="ai-digest">07949a9ad768c53077cb247ec035a45ef71efce9c287d49d469c8649faf32648</span>
+
+<span id="location">Install the skill folder in this project only. Use .claude/skills/ for Claude Code, .agents/skills/ for Codex, Gemini CLI or Antigravity, or a temporary folder otherwise.</span> Preserve existing copies. Read the verified SKILL.md now.
+
+<span id="request">Ask for my local tag matrix, Seurat or AnnData file. Choose R or Python from the file or ask if unclear. Follow references/analysis.md to install or verify the package in an isolated environment. Check raw tag UMIs, matrix orientation, cell IDs, sample tags, filtered cells and independent pools. Summarize any issues and stop before fitting.</span> Keep data local and leave all inputs unchanged.</div>
+    <div class="ai-links">
+      <button type="button" id="save-prompt" hidden>Save prompt ↓</button>
+      <a href="#install">Manual setup</a>
+    </div>
+    <noscript>Copy the prompt above to inspect your data. Enable JavaScript to customize it or download the <a href="downloads/demultiplex2-prompts-v1.1.2.txt">full prompt collection</a>.</noscript>
+  </div>
+</div>
+
+<div class="ai-note">
+<p>Use a trusted project with terminal and download access. Your assistant can see the prompt and command output. <a href="#chat">Plan without file access →</a></p>
+</div>
+<div class="ai-section" id="chat">
+<div>
+<h2 id="plan-in-chat">Plan in chat<a class="headerlink" href="#plan-in-chat" title="Permanent link">&para;</a></h2>
+<p>If your assistant can’t access local files, start with a summary. Share only non-sensitive details. No installation is required.</p>
+<p>For step-by-step guidance, upload the matching text-only ZIP to <a href="https://claude.ai/plugins">Claude</a> or <a href="https://gemini.google.com/">Gemini</a>.</p>
+<p><a download="demultiplex2-claude-v1.1.2.zip" href="downloads/demultiplex2-claude-v1.1.2.zip">Claude chat ZIP ↓</a> · <a download="demultiplex2-gemini-v1.1.2.zip" href="downloads/demultiplex2-gemini-v1.1.2.zip">Gemini Apps ZIP ↓</a></p>
+</div>
+<div class="ai-chat">
+<div class="ai-toolbar">
+    <strong>Chat prompt</strong>
+    <button type="button" class="ai-copy" data-prompt="chat-prompt" hidden>Copy prompt</button>
+  </div>
+  <span role="status" id="chat-status"></span>
+  <div id="chat-prompt" tabindex="0">Help me plan a deMULTIplex2 analysis from a summary only. Ask about my assay, input format, sample tags, independent pools, filtered cells and preferred language. Explain how to verify the tag counts and cell IDs. Do not request private data, open files or run code.</div>
+</div>
+</div>
+<div class="ai-section" id="install">
+<div id="skill">
+<h2 id="get-the-skill">Get the skill<a class="headerlink" href="#get-the-skill" title="Permanent link">&para;</a></h2>
+<p>One download includes R and Python instructions, example scripts and synthetic FASTQ files.</p>
+<p><a class="md-button md-button--primary" download="demultiplex2-skill-v1.1.2.zip" href="downloads/demultiplex2-skill-v1.1.2.zip">Download skill ↓</a>
+<a class="ai-more" download="demultiplex2-prompts-v1.1.2.txt" href="downloads/demultiplex2-prompts-v1.1.2.txt">All prompts ↓</a></p>
+<p><strong>Skill v1.1.2</strong> · Updated Jan 01, 2027 · <a href="downloads/demultiplex2-skill-v1.1.2.zip.sha256">SHA-256</a></p>
+</div>
+<div class="ai-manual">
+<h3 id="manual-setup">Manual setup<a class="headerlink" href="#manual-setup" title="Permanent link">&para;</a></h3>
+<p>Verify the ZIP checksum and extract the <code>demultiplex2</code> folder. Keep a backup of any local edits. Place the folder inside your project.</p>
+<ul>
+<li><strong>Codex, Gemini CLI or Antigravity</strong> → <code>.agents/skills/</code></li>
+<li><strong>Claude Code</strong> → <code>.claude/skills/</code></li>
+</ul>
+<p>Ask the assistant to read <code>demultiplex2/SKILL.md</code>. To run the package yourself, follow the <a href="start.html">R</a> or <a href="python.html">Python</a> guide.</p>
+</div>
+</div>
+<details>
+<summary>Install only the skill or a package</summary>
 <div class="ai-prompts ai-install">
 <div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Codex</label><label for="__tabbed_1_2">Claude</label><label for="__tabbed_1_3">Gemini</label><label for="__tabbed_1_4">R package</label><label for="__tabbed_1_5">Python package</label></div>
 <div class="tabbed-content">
@@ -877,14 +1024,9 @@
 </div>
 </div>
 </div>
-<details>
-<summary>Manual installation and updates · v1.1.2 · Jan 01, 2027</summary>
-<p><strong>Local projects.</strong> Extract the <a href="downloads/demultiplex2-skill-v1.1.2.zip">local ZIP</a> so the path ends in <code>demultiplex2/SKILL.md</code>. Place the folder in <code>.claude/skills/</code> for Claude Code or <code>.agents/skills/</code> for Codex, Antigravity and Gemini CLI. Restart the assistant if needed. In Gemini CLI, check <code>/skills list</code>. <a href="downloads/demultiplex2-skill-v1.1.2.zip.sha256">Local ZIP checksum</a></p>
-<p><strong>Chat.</strong> Use the <a href="downloads/demultiplex2-claude-v1.1.2.zip">Claude ZIP</a> or <a href="downloads/demultiplex2-gemini-v1.1.2.zip">Gemini ZIP</a> for guidance, code examples and troubleshooting. These contain text files only. The <a href="downloads/fastq-example.zip">synthetic FASTQ example</a> is available separately. Run scripts on a computer with the analysis package installed.</p>
-<p><strong>Updates.</strong> Back up any local edits and replace the full skill folder. Keep one installed copy per assistant.</p>
 </details>
-<h2 id="prompts">2. Choose an analysis<a class="headerlink" href="#prompts" title="Permanent link">&para;</a></h2>
-<p>These prompts work across assistants. Choose <strong>My data</strong> to plan without fitting or <strong>No skill</strong> for a standalone R example.</p>
+<details>
+<summary>More prompts for examples and refitting</summary>
 <div class="ai-prompts ai-analysis">
 <div class="tabbed-set tabbed-alternate" data-tabs="2:6"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><input id="__tabbed_2_3" name="__tabbed_2" type="radio" /><input id="__tabbed_2_4" name="__tabbed_2" type="radio" /><input id="__tabbed_2_5" name="__tabbed_2" type="radio" /><input id="__tabbed_2_6" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">R</label><label for="__tabbed_2_2">Python</label><label for="__tabbed_2_3">FASTQ</label><label for="__tabbed_2_4">My data</label><label for="__tabbed_2_5">Refit one tag</label><label for="__tabbed_2_6">No skill</label></div>
 <div class="tabbed-content">
@@ -940,36 +1082,19 @@
 </div>
 </div>
 </div>
-<h2 id="results">Check the example results<a class="headerlink" href="#results" title="Permanent link">&para;</a></h2>
-<p>For the bundled 15,113-cell PBMC example, both scripts check the input order and call counts. The expected totals are <strong>12,591 singlets, 2,471 multiplets and 51 negatives</strong>.</p>
-<table>
-<thead>
-<tr>
-<th>File</th>
-<th>What to check</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>assignments.csv</code></td>
-<td>One row per retained cell with the original cell ID.</td>
-</tr>
-<tr>
-<td><code>diagnostics.pdf</code></td>
-<td>An overview followed by eight tag pages.</td>
-</tr>
-<tr>
-<td><code>fit.rds</code> in R</td>
-<td>The complete baseline for a <a href="troubleshooting.html">single-tag refit</a>.</td>
-</tr>
-<tr>
-<td><code>HTO_B.png</code> in Python</td>
-<td>Of 2,451 HTO_B-positive cells, 1,705 are singlets and 746 are multiplets.</td>
-</tr>
-</tbody>
-</table>
+</details>
+<div class="ai-section" id="results">
+<div>
+<h2 id="check-the-demo">Check the demo<a class="headerlink" href="#check-the-demo" title="Permanent link">&para;</a></h2>
+<p>Both workflows use the same eight-donor PBMC counts. Expect <strong>12,591 singlets, 2,471 multiplets and 51 negatives</strong> across 15,113 cells.</p>
+<p>Check the cell IDs in <code>assignments.csv</code> and all nine pages of <code>diagnostics.pdf</code>. R saves <code>fit.rds</code>. Python also saves <code>HTO_B.png</code>.</p>
+<p><a href="diagnostics.html">Read the diagnostics →</a></p>
+</div>
+<div>
 <p><a href="diagnostics.html"><img alt="HTO_B diagnostics from the PBMC example" src="images/pbmc-python-HTO_B.png" /></a></p>
-<p>For your own data, start with a description of the matrix and assay. Review what your assistant can access before sharing sensitive records. deMULTIplex2 itself requires no AI account or API key.</p>
+</div>
+</div>
+<script defer src="assistant.js"></script>
 
 
 

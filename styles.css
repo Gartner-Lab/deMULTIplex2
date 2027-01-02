@@ -89,7 +89,6 @@ body {background: #fff;}
 .ai-prompts .tabbed-set {margin: .55rem 0;}
 .ai-prompts .tabbed-content {padding-top: 0;}
 .ai-prompts .tabbed-block > p:last-child {margin: .4rem 0 .8rem;}
-.md-typeset:has(.ai-install) h2 {margin-top: 1em;}
 .md-typeset:has(.ai-install) details {font-size: .75rem; margin-top: .55rem;}
 .md-typeset:has(.ai-install) pre {margin: .4rem 0;}
 .md-typeset h1 {text-wrap: balance;}
@@ -116,11 +115,145 @@ body {background: #fff;}
   .md-typeset .ai-prompts ~ .md-typeset__scrollwrap td:first-child code {white-space: nowrap;}
 }
 
-.ai-downloads p {display: flex; flex-wrap: wrap; gap: .4rem;}
-@media screen and (max-width: 48em) {
-  .ai-downloads p {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));}
-  .ai-downloads .md-button {text-align: center; padding: .7em .15em; font-size: .7rem; margin: 0;}
-  .md-typeset .ai-install .tabbed-labels {grid-template-columns: repeat(6, minmax(0, 1fr));}
-  .md-typeset .ai-install .tabbed-labels > label {grid-column: span 2; transition: none;}
-  .md-typeset .ai-install .tabbed-labels > label:nth-child(n+4) {grid-column: span 3;}
+/* Run with AI */
+.md-typeset:has(.ai-builder) {
+  --ai-line: #d5e1ea;
+  --ai-muted: #52687b;
+  --ai-orange: #a9440c;
+  --ai-columns: minmax(0, .84fr) minmax(0, 1.16fr);
+  --ai-gap: clamp(1.6rem, 4vw, 3.25rem);
+}
+.md-typeset:has(.ai-builder) h1 {
+  font-size: clamp(1.75rem, 3.8vw, 2.6rem);
+  letter-spacing: -.043em;
+  margin-bottom: .42rem;
+}
+.ai-accent {color: var(--ai-orange); white-space: nowrap;}
+.ai-intro p {margin: 0; font-size: .9rem; color: #40596f;}
+.ai-intro a {font-weight: 600; white-space: nowrap;}
+.ai-builder, .ai-section {
+  display: grid;
+  grid-template-columns: var(--ai-columns);
+  gap: var(--ai-gap);
+  padding-block: 1.35rem;
+  border-top: 1px solid var(--ai-line);
+}
+.ai-builder {margin-top: 1.3rem; align-items: start;}
+.ai-builder [hidden], .ai-chat [hidden] {display: none;}
+#options[hidden] + .ai-preview {grid-column: 1 / -1;}
+#options[hidden] + .ai-preview h2 span {display: none;}
+.md-typeset .ai-builder h2, .ai-toolbar, .ai-links {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.md-typeset .ai-builder h2 {margin: 0; font-size: 1.07rem; line-height: 1.25;}
+.ai-builder h2 span {
+  font: 650 .72rem var(--md-code-font);
+  color: var(--ai-orange);
+  letter-spacing: .03em;
+}
+.ai-toolbar {justify-content: space-between; flex-wrap: wrap;}
+.ai-builder .ai-toolbar, .md-typeset #options h2 {min-height: 2.1rem; margin-bottom: .8rem;}
+.ai-builder label {display: block; min-width: 0; font-size: .75rem; font-weight: 600;}
+.ai-builder fieldset {border: 0; min-width: 0; margin: 0; padding: 0; display: flex; gap: .33rem;}
+.ai-tasks legend {position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden;}
+.ai-tasks label {position: relative; flex: 1 1 auto; cursor: pointer;}
+.ai-tasks input {position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer;}
+.ai-tasks span {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; min-height: 2.35rem; text-align: center;
+  padding: .4rem .3rem; border: 1px solid #b2c5d6; border-radius: .36rem;
+  color: #244f76; font-size: .74rem; line-height: 1.25;
+}
+.ai-tasks label:hover span {background-color: #f1f6f9;}
+.ai-tasks input:checked + span {background: #e5f0fa; color: #163e67; box-shadow: inset 0 0 0 1px #265d91; border-color: #265d91;}
+.ai-tasks input:focus-visible + span, .ai-builder :is(button, select, input[type=text]):focus-visible, .ai-chat button:focus-visible {
+  outline: 3px solid #207bb5;
+  outline-offset: 3px;
+}
+.ai-builder label > span:not(input + span) {color: var(--ai-muted); font-size: .68rem; font-weight: 400; margin-left: .14rem;}
+.ai-pair {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem;}
+#options > .ai-pair, #counts-input, #reads-input, #dataset, #examples {margin-top: .82rem;}
+.ai-builder select, .ai-builder input[type=text] {
+  width: 100%; display: block; border: 1px solid #aec2d4; border-radius: .32rem;
+  background: #fff; color: #1f3953; font: 400 .78rem/1.35 var(--md-text-font);
+  min-height: 2.25rem; padding: .44rem .54rem; margin-top: .24rem;
+}
+.ai-builder select {appearance: auto; cursor: pointer;}
+.ai-builder input::placeholder {color: #64798c; opacity: 1;}
+.md-typeset .ai-hint {color: var(--ai-muted); font-size: .72rem; line-height: 1.45; margin: .45rem 0 0;}
+.ai-copy {
+  display: inline-flex; justify-content: center; align-items: center; gap: .4rem;
+  padding: .51rem .88rem; min-height: 2.1rem;
+  border-radius: .34rem; background-color: var(--ai-orange);
+  color: #fff; cursor: pointer; font-size: .74rem; font-weight: 650;
+}
+.ai-copy:hover {background: #833306;}
+.ai-copy::before {
+  content: ""; width: .55rem; height: .63rem; border: 1.5px solid currentColor;
+  border-radius: .1rem; box-shadow: -.15rem .15rem 0 -.065rem var(--ai-orange), -.15rem .15rem currentColor;
+  margin: -.13rem .07rem 0 .12rem;
+}
+.ai-text {
+  background: #19344f; color: #f3f7fa; border-radius: .5rem;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: .76rem; line-height: 1.47; padding: 1rem 1.12rem;
+}
+.ai-url {color: #ffd1aa; word-break: break-all;}
+.ai-digest {font: .68rem/1.45 var(--md-code-font); color: #a6e7de;}
+.ai-links {margin-top: .58rem; flex-wrap: wrap; gap: .35rem 1.12rem; font-size: .72rem; font-weight: 600;}
+.ai-links button {color: var(--md-typeset-a-color); cursor: pointer; font-weight: inherit;}
+.ai-links button:hover {text-decoration: underline;}
+#copy-status:not(:empty), #chat-status:not(:empty) {display: block; margin-bottom: .45rem; font-size: .73rem; color: #116753; font-weight: 600;}
+.ai-note {border-top: 1px solid var(--ai-line); color: var(--ai-muted); font-size: .72rem; padding-block: .8rem;}
+.ai-note p, .ai-section p:last-child {margin: 0;}
+.ai-note a {font-weight: 600;}
+.md-typeset .ai-section h2 {margin: 0; font-size: 1.35rem; line-height: 1.22;}
+.md-typeset .ai-section h3 {font-size: 1rem; font-weight: 650; margin: 0;}
+.ai-section {font-size: .78rem; align-items: start;}
+.ai-section p, .ai-manual ul {margin-block: .55rem;}
+.ai-section a {font-weight: 600;}
+.ai-chat {padding: .9rem 1.1rem 1rem; background: #f0f5f9; border-radius: .5rem;}
+.ai-chat .ai-toolbar {margin-bottom: .55rem;}
+.ai-chat .ai-copy {background: #235884;}
+.ai-chat .ai-copy:hover {background: #183e60;}
+.ai-chat .ai-copy::before {display:none;}
+.ai-more {margin-left: .55rem;}
+.md-typeset .ai-section img {display: block; width: 100%;}
+.md-typeset .ai-section img:hover {outline: 1px solid var(--ai-line);}
+.ai-builder, .ai-section, #demo, #skill {scroll-margin-top: 5rem;}
+.ai-builder ~ details {border-color: #a9c3da;}
+.ai-builder ~ details summary {background-color: #f2f6f9; font-size: .78rem;}
+.ai-builder ~ details summary::before {background-color: #235884;}
+#results {margin-top: 1.4rem;}
+@media screen and (max-width: 55em) {
+  .ai-builder, .ai-section {grid-template-columns: minmax(0, 1fr); gap: 1.1rem; padding-block: 1rem;}
+  .md-typeset .ai-builder h2 {font-size: 1rem;}
+  .ai-builder .ai-toolbar, .md-typeset #options h2 {margin-bottom: .55rem; min-height: 1.7rem;}
+  .ai-builder {margin-top: .95rem;}
+  .ai-builder select, .ai-builder input[type=text] {font-size: 16px; min-height: 44px;}
+  .ai-copy {min-height: 44px;}
+}
+@media screen and (max-width: 32em) {
+  .md-content__inner:has(.ai-builder) {margin-top: 0;}
+  .md-typeset:has(.ai-builder) h1 {font-size: clamp(1.25rem, 7.25vw, 1.75rem); line-height: 1.15;}
+  .ai-intro p {font-size: .8rem; line-height: 1.44;}
+  .ai-builder {margin-top: .7rem; padding-top: .7rem; gap: .86rem;}
+  #options > .ai-pair, #counts-input, #reads-input, #dataset, #examples {margin-top: .58rem;}
+  .md-typeset .ai-hint {margin-top: .32rem;}
+  .ai-builder fieldset {gap: .24rem;}
+  .ai-tasks span {font-size: .69rem; padding-inline: .15rem; min-height: 44px;}
+  .ai-toolbar #copy-prompt {width: 100%;}
+  .ai-text {padding: .82rem; font-size: .78rem;}
+  .ai-pair {gap: .45rem;}
+  .ai-builder select {padding-inline: .3rem;}
+  .ai-builder label {font-size: .78rem;}
+  #reads-input {grid-template-columns: minmax(0, 1fr);}
+  .ai-chat {padding-inline: .82rem;}
+  .ai-digest {font-size: .63rem;}
+  .ai-prompts .tabbed-labels > label {font-size: .65rem;}
+}
+@media screen and (max-width: 23em) {
+  .ai-builder .ai-pair {grid-template-columns: minmax(0, 1fr);}
 }
